@@ -264,7 +264,7 @@ public final class IslandHud {
         UiVital.card(graphics, x, y, frame.width, frame.height, radius, alpha);
         boolean veiled = morph.veiling() && frame.media > 0.02f && UiVeil.begin(graphics);
         try {
-            paintContent(graphics, font, track, x, y, alpha);
+            paintContent(graphics, font, track, x, y, alpha * morph.ink());
         } finally {
             if (veiled) {
                 UiVeil.end(graphics, x, y, frame.width, frame.height, radius, morph.blur() * IslandMorph.BLUR, 1.0f);
@@ -668,13 +668,19 @@ public final class IslandHud {
     // WHY: счётчик один и тот же в обоих состояниях, он переезжает, а не гаснет и зажигается заново:
     // WHY: без музыки живёт внутри острова справа, с музыкой съезжает под него в свою капсулу.
     // WHY: вниз уходит с перелётом, влево доезжает без него, поэтому он выпадает, а потом встаёт на место
+    private static float counterLeft() {
+        return lerp(frame.width - PAD - frame.stats, CAPSULE_PAD, UiAnim.easeOut(frame.media));
+    }
+
+    private static float counterCenter() {
+        return lerp(frame.height / 2.0f, frame.height + CAPSULE_GAP + PILL_HEIGHT / 2.0f, frame.drop);
+    }
+
     private static void drawCounter(GuiGraphics graphics, Font font, float x, float y, float alpha) {
         if (frame.capsule <= 0.0f || alpha <= 0.02f) return;
 
-        float statsX = lerp(x + frame.width - PAD - frame.stats, x + CAPSULE_PAD,
-                UiAnim.easeOut(frame.media));
-        float centerY = lerp(y + frame.height / 2.0f,
-                y + frame.height + CAPSULE_GAP + PILL_HEIGHT / 2.0f, frame.drop);
+        float statsX = x + counterLeft();
+        float centerY = y + counterCenter();
         if (frame.media > 0.02f) {
             UiVital.card(graphics, statsX - CAPSULE_PAD, centerY - PILL_HEIGHT / 2.0f,
                     frame.capsule, PILL_HEIGHT, Math.min(PILL_HEIGHT / 2.0f, MAX_RADIUS),

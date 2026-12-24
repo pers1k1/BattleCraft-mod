@@ -10,6 +10,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.registries.ForgeRegistries;
+import com.persiki84.battlecraft.mode.MatchEconomy;
 
 public final class CapturePointMenuState {
     public static final String MENU_ID = "capturepoints";
@@ -24,6 +25,7 @@ public final class CapturePointMenuState {
     public static final String BASE_RESPAWN = "baseRespawn";
     public static final String BASE_TRAVEL = "baseTravel";
     public static final String BASE_SHOP = "baseShop";
+    public static final String BASE_SELL = "baseSell";
     public static final String BASE_CHANNEL = "baseChannel";
     public static final String BASE_COOLDOWN = "baseCooldown";
     public static final String FINAL_FLAG = "final";
@@ -58,6 +60,7 @@ public final class CapturePointMenuState {
         tag.putBoolean(BASE_RESPAWN, BaseRules.respawn());
         tag.putBoolean(BASE_TRAVEL, BaseRules.travel());
         tag.putBoolean(BASE_SHOP, BaseRules.shop());
+        tag.putBoolean(BASE_SELL, BaseRules.sellAtBases());
         tag.putInt(BASE_CHANNEL, BaseRules.channelSeconds());
         tag.putInt(BASE_COOLDOWN, BaseRules.cooldownSeconds());
         return tag;
@@ -108,6 +111,8 @@ public final class CapturePointMenuState {
         putStack(tag, "incomeStack", point.getIncomeItem());
         tag.putInt("incomeAmount", point.getPassiveIncomeAmount());
         tag.putInt("incomeInterval", point.getIncomeIntervalSeconds());
+        tag.putBoolean("incomeByMode", point.isIncomeByMode());
+        tag.putInt("modeIncome", MatchEconomy.pointIncome(point.isBase()));
         tag.putString("buff", point.getBuffEffect() == null ? "" : point.getBuffEffect());
         tag.putInt("buffAmplifier", point.getBuffAmplifier());
         ListTag commands = new ListTag();

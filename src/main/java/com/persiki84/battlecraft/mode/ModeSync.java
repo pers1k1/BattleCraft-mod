@@ -6,9 +6,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
+import net.minecraftforge.server.ServerLifecycleHooks;
+
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // WHY: лобби и счёт уходят только на изменении и при входе: менеджер шлёт фазу каждую секунду, и
@@ -56,13 +59,25 @@ final class ModeSync {
         if (mode == null) return S2CMatchScorePacket.idle();
 
         List<S2CMatchScorePacket.Team> teams = new ArrayList<>();
-        for (Map.Entry<String, Integer> entry : MatchScore.scores().entrySet()) {
-            if (entry.getKey().length() <= S2CMatchScorePacket.TEAM_NAME_MAX) {
-                teams.add(new S2CMatchScorePacket.Team(entry.getKey(), entry.getValue()));
+        for (String team : scoredOrBoosted()) {
+            if (team.length() <= S2CMatchScorePacket.TEAM_NAME_MAX) {
+                teams.add(new S2CMatchScorePacket.Team(team, MatchScore.scoreOf(team), MatchEconomy.bonusPercent(team)));
             }
         }
         return new S2CMatchScorePacket(true, mode.id().ordinal(), mode.scoreTarget(), mode.capMinutes(),
                 MatchScore.suddenEndMillis(), teams);
+    }
+
+    // WHY: отстающая команда без единого очка тоже получает свою метку бонуса, поэтому в пакет идут и
+    // WHY: команды с бонусом, которых ещё нет в счёте
+    private static Set<String> scoredOrBoosted() {
+        Set<String> teams = new LinkedHashSet<>(MatchScore.scores().keySet());
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return teams;
+        for (String team : server.getScoreboard().getTeamNames()) {
+            if (MatchEconomy.bonusPercent(team) > 0) teams.add(team);
+        }
+        return teams;
     }
 
     private static void send(ServerPlayer player, Object packet) {

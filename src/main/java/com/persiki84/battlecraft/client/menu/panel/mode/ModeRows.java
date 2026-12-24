@@ -71,6 +71,8 @@ final class ModeRows {
     private NumberRow killsRow;
     private NumberRow vehiclesRow;
     private NumberRow transportRow;
+    private final HeadingRow economyHeading = heading("studio.modes.group.economy");
+    private final NumberRow[] economy;
     private NumberRow moneyRow;
     private NumberRow countRow;
     private ActionRow addRow;
@@ -85,6 +87,7 @@ final class ModeRows {
         this.host = host;
         createChoiceRows();
         createMatchRows();
+        economy = economyRows();
         createStartRows();
         createTextRows();
     }
@@ -133,6 +136,32 @@ final class ModeRows {
                 ModeLimits.SCORE_MAX, 1);
         transportRow = number("studio.modes.transport", "transport", ModeView.Settings::transportScore,
                 ModeLimits.SCORE_MAX, 1);
+    }
+
+    private NumberRow[] economyRows() {
+        return new NumberRow[] {
+                number("studio.modes.point_income", "point_income", ModeView.Settings::pointIncome,
+                        ModeLimits.INCOME_MAX, 1),
+                number("studio.modes.base_income", "base_income", ModeView.Settings::baseIncome,
+                        ModeLimits.INCOME_MAX, 1),
+                number("studio.modes.catchup_gap", "catchup_gap", ModeView.Settings::catchUpGap,
+                        ModeLimits.PERCENT_MAX, 1),
+                number("studio.modes.catchup_bonus", "catchup_bonus", ModeView.Settings::catchUpBonus,
+                        ModeLimits.BONUS_MAX, 1),
+                number("studio.modes.catchup_floor", "catchup_floor", ModeView.Settings::catchUpFloor,
+                        ModeLimits.TARGET_MAX, 1),
+                number("studio.modes.small_team", "small_team", ModeView.Settings::smallTeamShare,
+                        ModeLimits.PERCENT_MAX, 1),
+                limit("armed_limit", ModeView.Settings::armedLimit),
+                limit("air_limit", ModeView.Settings::airLimit),
+        };
+    }
+
+    private NumberRow limit(String field, ToIntFunction<ModeView.Settings> read) {
+        return numberRow("studio.modes." + field, () -> read.applyAsInt(settings()),
+                value -> host.later("mode:" + field, ModeOrders.number(host.mode(), field, value)),
+                ModeLimits.NO_LIMIT, ModeLimits.VEHICLE_LIMIT_MAX, 1)
+                .floorLabel(Component.translatable("studio.modes.unlimited"));
     }
 
     private void createStartRows() {
@@ -214,6 +243,8 @@ final class ModeRows {
         stack.add(sized(killsRow, width), x);
         stack.add(sized(vehiclesRow, width), x);
         stack.add(sized(transportRow, width), x);
+        stack.add(sized(economyHeading, width), x, SECTION_GAP);
+        for (NumberRow item : economy) stack.add(sized(item, width), x);
         stack.add(sized(startHeading, width), x, SECTION_GAP);
         stack.add(sized(moneyRow, width), x);
         syncDescription();

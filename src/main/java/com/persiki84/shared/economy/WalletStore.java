@@ -66,7 +66,7 @@ final class WalletStore {
         }
     }
 
-    static void write(Path path, EconomySettings settings, Collection<WalletAccount> accounts) {
+    static boolean write(Path path, EconomySettings settings, Collection<WalletAccount> accounts) {
         StoredWallets stored = new StoredWallets();
         stored.settings = StoredSettings.of(settings);
         stored.accounts = new ArrayList<>();
@@ -80,8 +80,10 @@ final class WalletStore {
                 GSON.toJson(stored, writer);
             }
             WorldFiles.moveIntoPlace(temporary, path);
+            return true;
         } catch (IOException | RuntimeException failure) {
             LOGGER.error("Failed to write {}", path, failure);
+            return false;
         }
     }
 

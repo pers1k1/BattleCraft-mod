@@ -282,6 +282,10 @@ public abstract class MenuRow extends AbstractWidget implements GlidingRow {
         UiRestFrame.push(graphics, centerX, centerY, across, 1.0f - squash, 0.0f, lift);
     }
 
+    protected float pressure() {
+        return Math.max(0.0f, Math.min(1.0f, press.get()));
+    }
+
     protected void flash() {
         press.snap(1.0f);
     }

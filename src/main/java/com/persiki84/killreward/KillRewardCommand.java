@@ -43,6 +43,7 @@ public class KillRewardCommand {
                 .then(itemBranch())
                 .then(amountBranch())
                 .then(teamKillsBranch())
+                .then(bountyBranch())
                 .then(lastBranch())
                 .then(infoBranch()));
 
@@ -98,7 +99,7 @@ public class KillRewardCommand {
 
     private static LiteralArgumentBuilder<CommandSourceStack> amountBranch() {
         return Commands.literal("setamount")
-                .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
+                .then(Commands.argument("amount", IntegerArgumentType.integer(1, Config.AMOUNT_MAX))
                         .executes(KillRewardCommand::applyAmount));
     }
 
@@ -108,6 +109,32 @@ public class KillRewardCommand {
         ConfigHelper.setAndSave(Config.REWARD_AMOUNT, amount, Config.SPEC);
         context.getSource().sendSuccess(() ->
                 Component.translatable("killreward.reward_amount_set", amount).withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> bountyBranch() {
+        return Commands.literal("bounty")
+                .then(Commands.literal("streak").then(Commands.argument("value",
+                        IntegerArgumentType.integer(0, Config.STREAK_MAX)).executes(KillRewardCommand::applyStreak)))
+                .then(Commands.literal("amount").then(Commands.argument("value",
+                        IntegerArgumentType.integer(0, Config.AMOUNT_MAX)).executes(KillRewardCommand::applyBounty)));
+    }
+
+    private static int applyStreak(CommandContext<CommandSourceStack> context) {
+        int value = IntegerArgumentType.getInteger(context, "value");
+        KillRewardMod.bountyStreak = value;
+        ConfigHelper.setAndSave(Config.BOUNTY_STREAK, value, Config.SPEC);
+        context.getSource().sendSuccess(() ->
+                Component.translatable("killreward.bounty_streak_set", value).withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
+    private static int applyBounty(CommandContext<CommandSourceStack> context) {
+        int value = IntegerArgumentType.getInteger(context, "value");
+        KillRewardMod.bountyAmount = value;
+        ConfigHelper.setAndSave(Config.BOUNTY_AMOUNT, value, Config.SPEC);
+        context.getSource().sendSuccess(() ->
+                Component.translatable("killreward.bounty_amount_set", value).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
@@ -166,6 +193,8 @@ public class KillRewardCommand {
                 .append(Component.literal(String.valueOf(KillRewardMod.rewardAmount)).withStyle(ChatFormatting.WHITE)));
         say(context, Component.translatable("killreward.info_teamkills").withStyle(ChatFormatting.YELLOW)
                 .append(yesNo(KillRewardMod.rewardTeamKills)));
+        say(context, Component.translatable("killreward.info_bounty", KillRewardMod.bountyStreak,
+                KillRewardMod.bountyAmount).withStyle(ChatFormatting.YELLOW));
         return 1;
     }
 

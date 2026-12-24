@@ -9,12 +9,19 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public class PacketHandler {
-    private static final String PROTOCOL_VERSION = "8";
+    static final class Protocol {
+        static final String VERSION = "9";
+
+        static boolean accepts(String remote) {
+            return VERSION.equals(remote);
+        }
+    }
+
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation("battlecraft", "main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
+            ResourceLocation.fromNamespaceAndPath("battlecraft", "main"),
+            () -> Protocol.VERSION,
+            Protocol::accepts,
+            Protocol::accepts
     );
 
     private static int packetId = 0;

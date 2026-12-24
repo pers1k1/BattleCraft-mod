@@ -17,6 +17,7 @@ public final class ShopCatalog {
 
     public static void bind(ServerLevel level) {
         currentLevel = level;
+        dirty = false;
         sections.clear();
         for (ShopSection section : ShopStorage.load(level)) {
             sections.put(section.id(), section);
@@ -26,6 +27,7 @@ public final class ShopCatalog {
     public static void unbind() {
         sections.clear();
         currentLevel = null;
+        dirty = false;
     }
 
     public static Collection<ShopSection> sections() {
@@ -114,8 +116,7 @@ public final class ShopCatalog {
     }
 
     public static void persist() {
-        dirty = false;
-        ShopStorage.save(currentLevel, sections.values());
+        dirty = !ShopStorage.save(currentLevel, sections.values());
     }
 
     // WHY: покупка меняет только остаток склада, а запись shop.json это полная сериализация
@@ -129,7 +130,7 @@ public final class ShopCatalog {
         if (!dirty) return false;
 
         persist();
-        return true;
+        return !dirty;
     }
 
     public static boolean isEmpty() {

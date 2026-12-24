@@ -55,6 +55,7 @@ public final class Customization {
         UiMotion.set(motion);
         UiGlassStyle.reset();
         UiGlassStyle.liquid(liquid);
+        UiGlassStyle.polished(preset.polished());
         UiVital.throbbing(heartbeat);
         UiPalette.reset();
         UiWorldPalette.reset();

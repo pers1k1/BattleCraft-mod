@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-// WHY: возможности сети баз общие для всех точек-баз: возрождение на них, перелёт и магазин
+// WHY: возможности сети баз общие для всех точек-баз: возрождение на них, перелёт, магазин и скупка
 final class BaseRuleCommands {
     private static final String VALUE = "value";
 
@@ -25,6 +25,7 @@ final class BaseRuleCommands {
                 .then(flag("respawn", BaseRules::respawn))
                 .then(flag("travel", BaseRules::travel))
                 .then(flag("shop", BaseRules::shop))
+                .then(flag("sell", BaseRules::sellAtBases))
                 .then(number("channel", BaseRules.CHANNEL_MIN, BaseRules.CHANNEL_MAX, BaseRules::channelSeconds))
                 .then(number("cooldown", 0, BaseRules.COOLDOWN_MAX, BaseRules::cooldownSeconds));
     }

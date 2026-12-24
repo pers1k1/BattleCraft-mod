@@ -174,11 +174,11 @@ public final class UiSkin {
 
     public static void slider(GuiGraphics graphics, float x, float y, float width, float height,
                               Component label, boolean active, float focus, float progress) {
-        slider(graphics, x, y, width, height, label, active, focus, progress, fit(graphics));
+        slider(graphics, x, y, width, height, label, active, focus, progress, fit(graphics), 0.0f);
     }
 
     public static void slider(GuiGraphics graphics, float x, float y, float width, float height,
-                              Component label, boolean active, float focus, float progress, float labelScale) {
+                              Component label, boolean active, float focus, float progress, float labelScale, float pressure) {
         surface(graphics, x, y, width, height, active ? 1.0f : 0.0f, focus, 0.0f);
         label(graphics, label, x, y, width, Math.max(height * 0.5f, height - TRACK_BOTTOM), active ? 1.0f : 0.0f, focus, labelScale);
 
@@ -187,6 +187,11 @@ public final class UiSkin {
 
         float trackX = x + TRACK_INSET;
         float trackY = y + height - TRACK_BOTTOM;
+        if (UiGlassControl.active()) {
+            UiGlassControl.slider(graphics, trackX, trackY, trackWidth, TRACK_HEIGHT, progress,
+                    pressure, focus, active ? 0xFF0A84FF : UiAccent.faint(), active ? 1.0f : 0.55f);
+            return;
+        }
         UiGlass.sunken(graphics, trackX, trackY, trackWidth, TRACK_HEIGHT, TRACK_HEIGHT / 2.0f, 1.0f);
         UiGlass.progress(graphics, trackX, trackY, trackWidth, TRACK_HEIGHT, progress,
                 UiTheme.mix(UiAccent.dim(), UiAccent.color(), focus), 1.0f);

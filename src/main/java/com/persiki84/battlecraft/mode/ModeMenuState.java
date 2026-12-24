@@ -22,6 +22,14 @@ public final class ModeMenuState {
     public static final String SUDDEN_MARGIN = "suddenMargin";
     public static final String SUDDEN_MINUTES = "suddenMinutes";
     public static final String MONEY = "startMoney";
+    public static final String POINT_INCOME = "pointIncome";
+    public static final String BASE_INCOME = "baseIncome";
+    public static final String CATCH_UP_GAP = "catchUpGap";
+    public static final String CATCH_UP_BONUS = "catchUpBonus";
+    public static final String CATCH_UP_FLOOR = "catchUpFloor";
+    public static final String SMALL_TEAM = "smallTeamShare";
+    public static final String ARMED_LIMIT = "armedLimit";
+    public static final String AIR_LIMIT = "airLimit";
     public static final String DESCRIPTION = "description";
     public static final String KIT = "kit";
     public static final String ITEM = "item";
@@ -61,6 +69,17 @@ public final class ModeMenuState {
         return state;
     }
 
+    private static void putEconomy(CompoundTag tag, MatchMode mode) {
+        tag.putInt(POINT_INCOME, mode.pointIncome());
+        tag.putInt(BASE_INCOME, mode.baseIncome());
+        tag.putInt(CATCH_UP_GAP, mode.catchUpGap());
+        tag.putInt(CATCH_UP_BONUS, mode.catchUpBonus());
+        tag.putInt(CATCH_UP_FLOOR, mode.catchUpFloor());
+        tag.putInt(SMALL_TEAM, mode.smallTeamShare());
+        tag.putInt(ARMED_LIMIT, mode.armedLimit());
+        tag.putInt(AIR_LIMIT, mode.airLimit());
+    }
+
     private static CompoundTag describe(MatchMode mode) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(QUARRIES, mode.quarries());
@@ -73,6 +92,7 @@ public final class ModeMenuState {
         tag.putInt(SUDDEN_MARGIN, mode.suddenMargin());
         tag.putInt(SUDDEN_MINUTES, mode.suddenMinutes());
         tag.putLong(MONEY, mode.startMoney());
+        putEconomy(tag, mode);
         tag.putString(DESCRIPTION, mode.description());
         ListTag kit = new ListTag();
         for (KitEntry entry : mode.kit()) {

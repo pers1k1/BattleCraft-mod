@@ -28,6 +28,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.network.PacketDistributor;
+import com.persiki84.capturepoints.capture.PointIncome;
+import com.persiki84.shared.economy.Wallet;
+import net.minecraft.world.item.ItemStack;
 
 
 public class CapturePointCommand {
@@ -259,11 +262,13 @@ public class CapturePointCommand {
     }
 
     private static String describeIncome(CapturePoint point) {
-        if (point.getPassiveIncomeAmount() <= 0 || point.getIncomeItem().isEmpty()) return "";
+        if (!PointIncome.pays(point)) return "";
 
-        String itemName = point.getIncomeItem().getHoverName().getString();
-        int minutes = point.getIncomeIntervalSeconds() / 60;
-        return String.format(" (Income: %dx %s / %d min)", point.getPassiveIncomeAmount(), itemName, minutes);
+        ItemStack income = PointIncome.item(point);
+        String itemName = income.isEmpty() ? Wallet.currencyItem().getDescription().getString()
+                : income.getHoverName().getString();
+        int minutes = PointIncome.intervalSeconds(point) / 60;
+        return String.format(" (Income: %dx %s / %d min)", PointIncome.amount(point), itemName, minutes);
     }
 
     private static int clearOwner(CommandContext<CommandSourceStack> context) {

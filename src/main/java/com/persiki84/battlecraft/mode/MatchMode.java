@@ -17,6 +17,14 @@ public final class MatchMode {
     private int suddenMargin;
     private int suddenMinutes;
     private long startMoney;
+    private int pointIncome;
+    private int baseIncome;
+    private int catchUpGap;
+    private int catchUpBonus;
+    private int catchUpFloor;
+    private int smallTeamShare;
+    private int armedLimit;
+    private int airLimit;
     private String description = "";
     private final List<KitEntry> kit = new ArrayList<>();
 
@@ -36,6 +44,14 @@ public final class MatchMode {
         mode.capMinutes(fast ? 35 : 75);
         mode.suddenMargin(5);
         mode.suddenMinutes(fast ? 3 : 5);
+        mode.pointIncome(40);
+        mode.baseIncome(60);
+        mode.catchUpGap(20);
+        mode.catchUpBonus(25);
+        mode.catchUpFloor(20);
+        mode.smallTeamShare(50);
+        mode.armedLimit(2);
+        mode.airLimit(fast ? 0 : 1);
         return mode;
     }
 
@@ -51,6 +67,14 @@ public final class MatchMode {
         copy.suddenMargin = suddenMargin;
         copy.suddenMinutes = suddenMinutes;
         copy.startMoney = startMoney;
+        copy.pointIncome = pointIncome;
+        copy.baseIncome = baseIncome;
+        copy.catchUpGap = catchUpGap;
+        copy.catchUpBonus = catchUpBonus;
+        copy.catchUpFloor = catchUpFloor;
+        copy.smallTeamShare = smallTeamShare;
+        copy.armedLimit = armedLimit;
+        copy.airLimit = airLimit;
         copy.description = description;
         copy.kit.addAll(kit);
         return copy;
@@ -67,6 +91,14 @@ public final class MatchMode {
     public int suddenMargin() { return suddenMargin; }
     public int suddenMinutes() { return suddenMinutes; }
     public long startMoney() { return startMoney; }
+    public int pointIncome() { return pointIncome; }
+    public int baseIncome() { return baseIncome; }
+    public int catchUpGap() { return catchUpGap; }
+    public int catchUpBonus() { return catchUpBonus; }
+    public int catchUpFloor() { return catchUpFloor; }
+    public int smallTeamShare() { return smallTeamShare; }
+    public int armedLimit() { return armedLimit; }
+    public int airLimit() { return airLimit; }
     public String description() { return description; }
     public List<KitEntry> kit() { return kit; }
 
@@ -80,6 +112,14 @@ public final class MatchMode {
     public void suddenMargin(int value) { suddenMargin = ModeLimits.clamp(value, ModeLimits.SUDDEN_MARGIN_MAX); }
     public void suddenMinutes(int value) { suddenMinutes = ModeLimits.clamp(value, ModeLimits.SUDDEN_MINUTES_MAX); }
     public void startMoney(long value) { startMoney = ModeLimits.money(value); }
+    public void pointIncome(int value) { pointIncome = ModeLimits.clamp(value, ModeLimits.INCOME_MAX); }
+    public void baseIncome(int value) { baseIncome = ModeLimits.clamp(value, ModeLimits.INCOME_MAX); }
+    public void catchUpGap(int value) { catchUpGap = ModeLimits.clamp(value, ModeLimits.PERCENT_MAX); }
+    public void catchUpBonus(int value) { catchUpBonus = ModeLimits.clamp(value, ModeLimits.BONUS_MAX); }
+    public void catchUpFloor(int value) { catchUpFloor = ModeLimits.clamp(value, ModeLimits.TARGET_MAX); }
+    public void smallTeamShare(int value) { smallTeamShare = ModeLimits.clamp(value, ModeLimits.PERCENT_MAX); }
+    public void armedLimit(int value) { armedLimit = ModeLimits.limit(value); }
+    public void airLimit(int value) { airLimit = ModeLimits.limit(value); }
     public void description(String value) { description = ModeLimits.description(value); }
 
     // WHY: набор режется по пределу записей при вводе и при чтении файла, а не при выдаче:

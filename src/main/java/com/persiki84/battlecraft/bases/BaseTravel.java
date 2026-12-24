@@ -1,6 +1,7 @@
 package com.persiki84.battlecraft.bases;
 
 import com.persiki84.battlecraft.BattleCraftMod;
+import com.persiki84.battlecraft.mode.MatchEconomy;
 import com.persiki84.capturepoints.capture.BaseRules;
 import com.persiki84.combattimer.CombatEventHandler;
 import com.persiki84.knockdown.cap.KnockdownCapability;
@@ -126,7 +127,8 @@ public final class BaseTravel {
         player.stopRiding();
         BlockPos spot = ZoneSpawnHandler.placeAt(level, player, target);
         player.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, player.getYRot(), player.getXRot());
-        cooldowns.put(player.getUUID(), now + BaseRules.cooldownSeconds() * SECOND_MS);
+        int cooldown = MatchEconomy.travelCooldown(ZoneLookup.teamNameOf(player), BaseRules.cooldownSeconds());
+        cooldowns.put(player.getUUID(), now + cooldown * SECOND_MS);
         tell(player, text("arrived", target.name()));
     }
 

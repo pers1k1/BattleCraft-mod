@@ -36,27 +36,30 @@ public class QuarryBlockManager {
     private static final long MIN_COOLDOWN = 1000;
     private static final long MAX_COOLDOWN = 3600000;
 
-    private static final Map<Block, ItemStack> BLOCK_DROPS = new HashMap<>();
-    static {
-        BLOCK_DROPS.put(Blocks.DIAMOND_ORE, new ItemStack(Items.DIAMOND, 1));
-        BLOCK_DROPS.put(Blocks.COAL_ORE, new ItemStack(Items.COAL, 1));
-        BLOCK_DROPS.put(Blocks.IRON_ORE, new ItemStack(Items.IRON_INGOT, 1));
-        BLOCK_DROPS.put(Blocks.GOLD_ORE, new ItemStack(Items.GOLD_INGOT, 1));
-        BLOCK_DROPS.put(Blocks.EMERALD_ORE, new ItemStack(Items.EMERALD, 1));
-        BLOCK_DROPS.put(Blocks.REDSTONE_ORE, new ItemStack(Items.REDSTONE, 4));
-        BLOCK_DROPS.put(Blocks.LAPIS_ORE, new ItemStack(Items.LAPIS_LAZULI, 6));
-        BLOCK_DROPS.put(Blocks.COPPER_ORE, new ItemStack(Items.RAW_COPPER, 3));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_DIAMOND_ORE, new ItemStack(Items.DIAMOND, 1));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_COAL_ORE, new ItemStack(Items.COAL, 1));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_IRON_ORE, new ItemStack(Items.IRON_INGOT, 1));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_GOLD_ORE, new ItemStack(Items.GOLD_INGOT, 1));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_EMERALD_ORE, new ItemStack(Items.EMERALD, 1));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_REDSTONE_ORE, new ItemStack(Items.REDSTONE, 4));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_LAPIS_ORE, new ItemStack(Items.LAPIS_LAZULI, 6));
-        BLOCK_DROPS.put(Blocks.DEEPSLATE_COPPER_ORE, new ItemStack(Items.RAW_COPPER, 3));
-        BLOCK_DROPS.put(Blocks.NETHER_QUARTZ_ORE, new ItemStack(Items.QUARTZ, 2));
-        BLOCK_DROPS.put(Blocks.NETHER_GOLD_ORE, new ItemStack(Items.GOLD_NUGGET, 4));
-        BLOCK_DROPS.put(Blocks.ANCIENT_DEBRIS, new ItemStack(Items.NETHERITE_SCRAP, 1));
+    // WHY: чтение настроек и запись очереди не требуют инициализации реестра блоков.
+    private static final class Drops {
+        private static final Map<Block, ItemStack> BLOCK_DROPS = new HashMap<>();
+        static {
+            BLOCK_DROPS.put(Blocks.DIAMOND_ORE, new ItemStack(Items.DIAMOND, 1));
+            BLOCK_DROPS.put(Blocks.COAL_ORE, new ItemStack(Items.COAL, 1));
+            BLOCK_DROPS.put(Blocks.IRON_ORE, new ItemStack(Items.IRON_INGOT, 1));
+            BLOCK_DROPS.put(Blocks.GOLD_ORE, new ItemStack(Items.GOLD_INGOT, 1));
+            BLOCK_DROPS.put(Blocks.EMERALD_ORE, new ItemStack(Items.EMERALD, 1));
+            BLOCK_DROPS.put(Blocks.REDSTONE_ORE, new ItemStack(Items.REDSTONE, 4));
+            BLOCK_DROPS.put(Blocks.LAPIS_ORE, new ItemStack(Items.LAPIS_LAZULI, 6));
+            BLOCK_DROPS.put(Blocks.COPPER_ORE, new ItemStack(Items.RAW_COPPER, 3));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_DIAMOND_ORE, new ItemStack(Items.DIAMOND, 1));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_COAL_ORE, new ItemStack(Items.COAL, 1));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_IRON_ORE, new ItemStack(Items.IRON_INGOT, 1));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_GOLD_ORE, new ItemStack(Items.GOLD_INGOT, 1));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_EMERALD_ORE, new ItemStack(Items.EMERALD, 1));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_REDSTONE_ORE, new ItemStack(Items.REDSTONE, 4));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_LAPIS_ORE, new ItemStack(Items.LAPIS_LAZULI, 6));
+            BLOCK_DROPS.put(Blocks.DEEPSLATE_COPPER_ORE, new ItemStack(Items.RAW_COPPER, 3));
+            BLOCK_DROPS.put(Blocks.NETHER_QUARTZ_ORE, new ItemStack(Items.QUARTZ, 2));
+            BLOCK_DROPS.put(Blocks.NETHER_GOLD_ORE, new ItemStack(Items.GOLD_NUGGET, 4));
+            BLOCK_DROPS.put(Blocks.ANCIENT_DEBRIS, new ItemStack(Items.NETHERITE_SCRAP, 1));
+        }
     }
 
     public boolean setGlobalCooldown(long seconds) {
@@ -115,12 +118,19 @@ public class QuarryBlockManager {
 
     public List<QuarryBlockRule> rules() {
         List<QuarryBlockRule> known = new ArrayList<>();
-        for (Block block : BLOCK_DROPS.keySet()) {
+        for (Block block : Drops.BLOCK_DROPS.keySet()) {
             QuarryBlockRule rule = ruleOrCreate(block);
             if (rule != null) known.add(rule);
         }
         known.sort((left, right) -> left.block().toString().compareTo(right.block().toString()));
         return known;
+    }
+
+    // WHY: дефолты создаются при открытии редактора. Сохранение не должно менять карту правил.
+    List<QuarryBlockRule> storedRules() {
+        List<QuarryBlockRule> stored = new ArrayList<>(blockRules.values());
+        stored.sort(Comparator.comparing(rule -> rule.block().toString()));
+        return stored;
     }
 
     public void loadRules(List<QuarryBlockRule> stored) {
@@ -141,7 +151,7 @@ public class QuarryBlockManager {
 
     public void addQuarryBlock(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (BLOCK_DROPS.containsKey(state.getBlock())) {
+        if (Drops.BLOCK_DROPS.containsKey(state.getBlock())) {
             String dimension = level.dimension().location().toString();
             QuarryBlockKey key = new QuarryBlockKey(pos, dimension);
             QuarryBlock added = new QuarryBlock(pos.immutable(), state, dimension);
@@ -165,7 +175,7 @@ public class QuarryBlockManager {
     }
 
     public ItemStack getDropForBlock(Block block) {
-        ItemStack drop = BLOCK_DROPS.getOrDefault(block, ItemStack.EMPTY).copy();
+        ItemStack drop = Drops.BLOCK_DROPS.getOrDefault(block, ItemStack.EMPTY).copy();
         if (drop.isEmpty()) return drop;
 
         drop.setCount(drop.getCount() * multiplier(block));
@@ -183,7 +193,7 @@ public class QuarryBlockManager {
     }
 
     public boolean isValidQuarryBlock(Block block) {
-        return BLOCK_DROPS.containsKey(block);
+        return Drops.BLOCK_DROPS.containsKey(block);
     }
 
     // WHY: два пакета ломания приходят в одном тике, и проверка отката отдельно от его записи
@@ -393,10 +403,12 @@ public class QuarryBlockManager {
 
     // WHY: очередь регенерации писалась только на остановке, и после падения сервера выработка
     // WHY: оставалась в мире навсегда: изменения копятся флагом и сбрасываются на диск раз в секунду
-    public boolean consumeDirty() {
-        boolean changed = dirty;
-        dirty = false;
-        return changed;
+    public boolean dirty() {
+        return dirty;
+    }
+
+    void saved(boolean success) {
+        dirty = !success;
     }
 
     public Map<QuarryBlockKey, Long> getPendingRegenerations() {

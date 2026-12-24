@@ -7,6 +7,8 @@ public final class UiAmbience {
     public enum Mood {
         CLEAR(1.0f, 0.0f, 0.0f, 0.5f, 0.5f),
         FOCUS(1.075f, 0.62f, 0.85f, 1.9f, 1.9f),
+        ISLAND(1.0f, 0.10f, 0.0f, 0.34f, 0.25f),
+        CONTROL_CENTER(1.022f, 0.29f, 0.32f, 0.26f, 0.32f),
         WINDOW(1.035f, 0.44f, 0.42f, 0.26f, 0.6f);
 
         private final float zoom;

@@ -94,12 +94,31 @@ public final class ModeCommand {
         number(node, id, "cap", ModeLimits.CAP_MINUTES_MAX, MatchMode::capMinutes);
         number(node, id, "sudden_margin", ModeLimits.SUDDEN_MARGIN_MAX, MatchMode::suddenMargin);
         number(node, id, "sudden_minutes", ModeLimits.SUDDEN_MINUTES_MAX, MatchMode::suddenMinutes);
+        economy(node, id);
         return node;
+    }
+
+    private static void economy(LiteralArgumentBuilder<CommandSourceStack> node, ModeId id) {
+        number(node, id, "point_income", ModeLimits.INCOME_MAX, MatchMode::pointIncome);
+        number(node, id, "base_income", ModeLimits.INCOME_MAX, MatchMode::baseIncome);
+        number(node, id, "catchup_gap", ModeLimits.PERCENT_MAX, MatchMode::catchUpGap);
+        number(node, id, "catchup_bonus", ModeLimits.BONUS_MAX, MatchMode::catchUpBonus);
+        number(node, id, "catchup_floor", ModeLimits.TARGET_MAX, MatchMode::catchUpFloor);
+        number(node, id, "small_team", ModeLimits.PERCENT_MAX, MatchMode::smallTeamShare);
+        limit(node, id, "armed_limit", MatchMode::armedLimit);
+        limit(node, id, "air_limit", MatchMode::airLimit);
     }
 
     private static void number(LiteralArgumentBuilder<CommandSourceStack> node, ModeId id, String name, int maximum,
                                ObjIntConsumer<MatchMode> setter) {
         node.then(Commands.literal(name).then(Commands.argument(VALUE, IntegerArgumentType.integer(0, maximum))
+                .executes(context -> ModeEdits.number(context, id, name, setter))));
+    }
+
+    private static void limit(LiteralArgumentBuilder<CommandSourceStack> node, ModeId id, String name,
+                              ObjIntConsumer<MatchMode> setter) {
+        node.then(Commands.literal(name).then(Commands.argument(VALUE,
+                        IntegerArgumentType.integer(ModeLimits.NO_LIMIT, ModeLimits.VEHICLE_LIMIT_MAX))
                 .executes(context -> ModeEdits.number(context, id, name, setter))));
     }
 

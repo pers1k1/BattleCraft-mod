@@ -1,5 +1,6 @@
 package com.persiki84.minimap.server;
 
+import com.persiki84.minimap.MapIdentity;
 import com.persiki84.shared.WorldFiles;
 import com.persiki84.minimap.MapPainter;
 import com.persiki84.minimap.network.MapChunkSyncPacket;
@@ -34,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 public class ServerMapStorage {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final String FOLDER = "minimap_data";
     private static final String TEAMS = "teams";
     private static final String SHARED = "shared";
@@ -99,11 +101,26 @@ public class ServerMapStorage {
         }
     }
 
-    private static void readDimension(Path file) {
+    static void readDimension(Path file) {
         String dimension = file.getFileName().toString().replace(SUFFIX, "");
         String team = ownerOf(file);
+        if (team == null || team.isEmpty()) return;
+        Path destination = file.getParent().getParent().resolve(teamFolder(team)).resolve(file.getFileName());
+        if (!destination.equals(file)) {
+            if (Files.exists(destination)) return;
+            if (!file.getParent().getFileName().toString().equalsIgnoreCase(fileName(team))) return;
+        }
         Map<ChunkPos, int[]> chunks = readChunks(file);
-        if (team == null || chunks == null) return;
+        if (chunks == null) return;
+        // WHY: владелец известен из заголовка. Переносим только прочитанный файл, без замены чужой карты.
+        if (!destination.equals(file)) {
+            try {
+                Files.createDirectories(destination.getParent());
+                Files.move(file, destination);
+            } catch (IOException failure) {
+                LOGGER.warn("Cannot migrate team map {}", file, failure);
+            }
+        }
 
         teamChunkData.computeIfAbsent(team, key -> new ConcurrentHashMap<>()).put(dimension, chunks);
     }
@@ -121,6 +138,7 @@ public class ServerMapStorage {
         try (DataInputStream source = new DataInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
             source.readUTF();
             int count = source.readInt();
+            if (count < 0 || count > Files.size(file) / ((CHUNK_COLORS + 2) * Integer.BYTES)) return null;
             for (int index = 0; index < count; index++) {
                 int x = source.readInt();
                 int z = source.readInt();
@@ -174,7 +192,7 @@ public class ServerMapStorage {
             Map<String, Map<ChunkPos, int[]>> dimensions = teamChunkData.get(team.getKey());
             if (dimensions == null) continue;
 
-            Path folder = root.resolve(fileName(team.getKey()));
+            Path folder = root.resolve(teamFolder(team.getKey()));
             for (String dimension : team.getValue()) {
                 Map<ChunkPos, int[]> chunks = dimensions.get(dimension);
                 if (chunks == null) continue;
@@ -428,7 +446,7 @@ public class ServerMapStorage {
             cleared++;
             Set<String> pending = unsaved.get(team.getKey());
             if (pending != null) pending.remove(dimension);
-            dropFile(folder(TEAMS).resolve(fileName(team.getKey())).resolve(fileName(dimension) + SUFFIX));
+            dropFile(folder(TEAMS).resolve(teamFolder(team.getKey())).resolve(fileName(dimension) + SUFFIX));
         }
         return cleared;
     }
@@ -469,6 +487,10 @@ public class ServerMapStorage {
     private static String teamKey(ServerPlayer player) {
         Team team = player.getTeam();
         return team == null ? null : team.getName();
+    }
+
+    static String teamFolder(String team) {
+        return MapIdentity.directory("team", team);
     }
 
     private static String fileName(String team) {

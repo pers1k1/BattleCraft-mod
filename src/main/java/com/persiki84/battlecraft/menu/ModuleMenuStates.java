@@ -164,6 +164,8 @@ public final class ModuleMenuStates {
         tag.putString("rewardItem", KillRewardMod.rewardItem);
         tag.putInt("rewardAmount", KillRewardMod.rewardAmount);
         tag.putBoolean("rewardTeamKills", KillRewardMod.rewardTeamKills);
+        tag.putInt("bountyStreak", KillRewardMod.bountyStreak);
+        tag.putInt("bountyAmount", KillRewardMod.bountyAmount);
         return tag;
     }
 

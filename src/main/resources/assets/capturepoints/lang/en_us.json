@@ -295,5 +295,13 @@
   "capturepoints.menu.pick.income": "POINT INCOME",
   "capturepoints.menu.reward_item.hint": "Click to pick the item and the amount",
   "capturepoints.menu.income_item.hint": "Click to pick the item and the amount",
-  "capturepoints.treasury.error.account_full": "Your account is full."
+  "capturepoints.treasury.error.account_full": "Your account is full.",
+  "capturepoints.bases.sell": "sell only at friendly bases",
+  "capturepoints.menu.bases.sell": "Sell at bases only",
+  "capturepoints.menu.bases.sell.hint": "Only sell goods at a shop on a friendly base or held point base",
+  "capturepoints.menu.income_mode": "Use mode income",
+  "capturepoints.menu.income_mode.hint": "Turn off to edit the item, amount and payout interval manually",
+  "capturepoints.menu.mode_income": "Base payout",
+  "capturepoints.menu.mode_income.hint": "Amount before team bonuses. Select to switch to manual settings",
+  "capturepoints.menu.mode_rate": "%s currency per minute"
 }

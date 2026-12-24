@@ -14,13 +14,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public class KillEventHandler {
 
+    // WHY: серия жертвы снимается при любой смерти, даже без награды: упавший с обрыва серийный
+    // WHY: убийца головы больше не стоит
     @SubscribeEvent
     public void onPlayerKill(LivingDeathEvent event) {
+        if (event.isCanceled()) return;
+        if (!(event.getEntity() instanceof Player victim)) return;
+        int victimStreak = KillStreaks.end(victim.getUUID());
         if (!KillRewardMod.rewardsEnabled()) return;
 
-        if (event.isCanceled()) return;
-
-        if (!(event.getEntity() instanceof Player victim)) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer killer)) return;
         if (killer == victim) return;
         if (!rivals(killer, victim)) return;
@@ -33,7 +35,12 @@ public class KillEventHandler {
         }
 
         RepeatKillGuard.remember(killer.getUUID(), victim.getUUID());
-        giveReward(killer, victim.getName().getString());
+        boolean bounty = KillStreaks.wanted(victimStreak) && KillRewardMod.bountyAmount > 0;
+        int amount = bounty ? KillRewardMod.bountyAmount : KillRewardMod.rewardAmount;
+        giveReward(killer, victim.getName().getString(), amount);
+        if (bounty) BountyNews.collected(killer, victim, KillRewardMod.bountyAmount);
+        int streak = KillStreaks.extend(killer.getUUID());
+        if (streak == KillRewardMod.bountyStreak && KillStreaks.wanted(streak)) BountyNews.placed(killer, streak);
     }
 
     // WHY: в матче без команды стоят только те, кто ещё не выбрал сторону: такую жертву можно было
@@ -50,11 +57,11 @@ public class KillEventHandler {
     // WHY: награда идёт через кошелёк: валютный предмет в режиме «Счёт» ложится на счёт, всё прочее
     // WHY: в инвентарь. Не влезшее падает под ноги стопками предельного размера: пакет слота пишет
     // WHY: количество байтом, и одна куча больше стака у клиента показалась бы неверно
-    private void giveReward(ServerPlayer player, String victimName) {
+    private void giveReward(ServerPlayer player, String victimName, int amount) {
         Item item = KillRewardMod.getRewardItem();
         if (item == null) return;
 
-        ItemStack reward = new ItemStack(item, KillRewardMod.rewardAmount);
+        ItemStack reward = new ItemStack(item, amount);
         ItemStack rest = Wallet.hand(player, reward, WalletEntryKind.KILL, victimName);
         int perStack = Math.max(1, rest.getMaxStackSize());
         while (!rest.isEmpty()) {

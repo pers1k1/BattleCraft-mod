@@ -5,6 +5,7 @@ import com.persiki84.shared.client.ui.UiAccent;
 import com.persiki84.shared.client.ui.UiAnim;
 import com.persiki84.shared.client.ui.UiFrame;
 import com.persiki84.shared.client.ui.UiGlass;
+import com.persiki84.shared.client.ui.UiGlassControl;
 import com.persiki84.shared.client.ui.UiRender;
 import com.persiki84.shared.client.ui.UiSound;
 import com.persiki84.shared.client.ui.UiTheme;
@@ -63,12 +64,19 @@ public class SliderRow extends MenuRow {
             settled = true;
             fill.snap(ratio);
         }
+        if (dragging && UiGlassControl.active()) fill.snap(ratio);
         float shown = fill.to(ratio, UiFrame.delta());
 
         float trackX = trackLeft();
         float trackWidth = trackWidth();
         float trackY = getY() + (height - TRACK_HEIGHT) / 2.0f;
 
+        if (UiGlassControl.active()) {
+            UiGlassControl.slider(graphics, trackX, trackY, trackWidth, TRACK_HEIGHT, shown,
+                    pressure(), focus, valueTint(0xFF0A84FF), valueAlpha());
+            paintReadout(graphics, readoutOf(current));
+            return;
+        }
         UiGlass.sunken(graphics, trackX, trackY, trackWidth, TRACK_HEIGHT, TRACK_HEIGHT / 2.0f, 0.95f);
         UiGlass.progress(graphics, trackX, trackY, trackWidth, TRACK_HEIGHT, shown,
                 valueTint(UiTheme.mix(UiAccent.dim(), UiAccent.color(), 0.35f + 0.65f * focus)), valueAlpha());

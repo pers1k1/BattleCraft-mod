@@ -51,7 +51,8 @@ public final class BaseSync {
     private static void push(ServerPlayer player) {
         List<BaseSpot> spots = BaseNetwork.of(ZoneLookup.teamNameOf(player));
         StringBuilder signature = new StringBuilder();
-        signature.append(BaseRules.respawn()).append(BaseRules.travel()).append(BaseRules.shop());
+        signature.append(BaseRules.respawn()).append(BaseRules.travel()).append(BaseRules.shop())
+                .append(BaseRules.sellAtBases());
         List<S2CBasesPacket.Entry> entries = new ArrayList<>(spots.size());
         for (BaseSpot spot : spots) {
             signature.append('|').append(spot.id());
@@ -61,6 +62,7 @@ public final class BaseSync {
         if (shown.equals(sent.get(player.getUUID()))) return;
         sent.put(player.getUUID(), shown);
         PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player),
-                new S2CBasesPacket(entries, BaseRules.respawn(), BaseRules.travel(), BaseRules.shop()));
+                new S2CBasesPacket(entries, BaseRules.respawn(), BaseRules.travel(), BaseRules.shop(),
+                        BaseRules.sellAtBases()));
     }
 }

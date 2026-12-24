@@ -295,5 +295,13 @@
   "capturepoints.menu.pick.income": "ДОХОД ТОЧКИ",
   "capturepoints.menu.reward_item.hint": "Щелчок открывает выбор предмета и количества",
   "capturepoints.menu.income_item.hint": "Щелчок открывает выбор предмета и количества",
-  "capturepoints.treasury.error.account_full": "Счёт полон: больше на него не положить."
+  "capturepoints.treasury.error.account_full": "Счёт полон: больше на него не положить.",
+  "capturepoints.bases.sell": "продажа на своих базах",
+  "capturepoints.menu.bases.sell": "Продажа только на базе",
+  "capturepoints.menu.bases.sell.hint": "Продавать добычу можно только в магазине на своей базе или точке-базе",
+  "capturepoints.menu.income_mode": "Доход по режиму",
+  "capturepoints.menu.income_mode.hint": "Выключите, чтобы редактировать предмет, сумму и интервал выплаты вручную",
+  "capturepoints.menu.mode_income": "Базовая выплата",
+  "capturepoints.menu.mode_income.hint": "Сумма до командных бонусов. Нажмите для перехода к ручным настройкам",
+  "capturepoints.menu.mode_rate": "%s ед. валюты в минуту"
 }

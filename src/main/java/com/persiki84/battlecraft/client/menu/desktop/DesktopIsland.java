@@ -15,6 +15,7 @@ import com.persiki84.shared.client.ui.Spring;
 import com.persiki84.shared.client.ui.UiAnim;
 import com.persiki84.shared.client.ui.UiCrisp;
 import com.persiki84.shared.client.ui.UiFrame;
+import com.persiki84.shared.client.ui.UiGlassControl;
 import com.persiki84.shared.client.ui.UiIcon;
 import com.persiki84.shared.client.ui.UiMarquee;
 import com.persiki84.shared.client.ui.UiMorphText;
@@ -42,6 +43,8 @@ public final class DesktopIsland {
     private static final float RIM = 0.5f;
     private static final float RIM_ALPHA = 0.11f;
     private static final float RIM_HOVER_ALPHA = 0.22f;
+    private static final float SATELLITE_GAP = 3.0f;
+    private static final float SATELLITE_BARS = 7.6f;
     private static final float HOVER_SPEED = 12.0f;
     private static final float NOTE_SHARE = 0.5f;
     private static final float STILL = 0.001f;
@@ -156,7 +159,7 @@ public final class DesktopIsland {
         paintBody(graphics, alpha);
         boolean veiled = morph.veiling() && UiVeil.begin(graphics);
         try {
-            paintContent(graphics, font, alpha);
+            paintContent(graphics, font, alpha * morph.ink());
         } finally {
             if (veiled) {
                 UiVeil.end(graphics, frame.x, frame.y, frame.width, frame.height, frame.radius,
@@ -172,7 +175,7 @@ public final class DesktopIsland {
         float shape = morph.shape();
         UiRender.clip(graphics, frame.x, frame.y, frame.width, frame.height);
         try {
-            if (shape <= FLIGHT_EDGE) paintPill(graphics, font, alpha);
+            if (shape <= FLIGHT_EDGE) paintPill(graphics, font, alpha * morph.pill());
             paintCard(graphics, font, alpha * morph.card(), shape >= 1.0f - FLIGHT_EDGE ? alpha : 0.0f);
             if (shape > FLIGHT_EDGE && shape < 1.0f - FLIGHT_EDGE) paintFlight(graphics, font, shape, alpha);
         } finally {
@@ -184,6 +187,16 @@ public final class DesktopIsland {
     // WHY: Под курсором свёрнутой капсулы он чуть светлеет: это единственный знак, что она нажимается
     private void paintBody(GuiGraphics graphics, float alpha) {
         graphics.flush();
+        if (UiGlassControl.active()) {
+            float split = bars ? morph.separation() : 0.0f;
+            float radius = DesktopIslandFrame.PILL_HEIGHT / 2.0f;
+            float body = frame.width - split * (DesktopIslandFrame.PILL_HEIGHT + SATELLITE_GAP);
+            float dx = split > 0.0f ? satelliteCenter(split) - frame.x - body / 2.0f : 0.0f;
+            float r = radius * Math.min(1.0f, 2.0f * split);
+            UiGlassControl.island(graphics, frame.x, frame.y, body, frame.height, frame.radius,
+                    morph.shape(), hover.get(), alpha, dx, 0.0f, r, r);
+            return;
+        }
         int rim = UiTheme.withAlpha(UiTheme.WHITE, (RIM_ALPHA + (RIM_HOVER_ALPHA - RIM_ALPHA) * hover.get()) * alpha);
         shape(graphics, frame.x - RIM, frame.y - RIM, frame.width + RIM * 2.0f, frame.height + RIM * 2.0f,
                 frame.radius + RIM, rim);
@@ -199,12 +212,23 @@ public final class DesktopIsland {
         UiRender.panel(graphics, x, y, width, height, radius, color);
     }
 
+    private float satelliteCenter(float split) {
+        return frame.x + frame.width - DesktopIslandFrame.PILL_HEIGHT * (1.5f - split);
+    }
+
     private void paintPill(GuiGraphics graphics, Font font, float alpha) {
         if (alpha <= 0.01f) return;
 
         paintCover(graphics, frame.pillCoverX, frame.pillCoverY, frame.faceSize(), alpha);
         pillTitle(graphics, font, text.shown(), alpha);
-        if (bars) IslandGlyph.pillBars(graphics, frame.pillWaveX, frame.pillCoverY, alpha);
+        if (!bars) return;
+        if (UiGlassControl.active()) {
+            float split = morph.separation();
+            IslandGlyph.visualizer(graphics, satelliteCenter(split), frame.y + frame.height / 2.0f,
+                    SATELLITE_BARS, SATELLITE_BARS, alpha * split);
+        } else {
+            IslandGlyph.pillBars(graphics, frame.pillWaveX, frame.pillCoverY, alpha);
+        }
     }
 
     private void paintCard(GuiGraphics graphics, Font font, float solo, float shared) {

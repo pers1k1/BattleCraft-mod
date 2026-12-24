@@ -25,6 +25,7 @@ public final class ClientBases {
     private static boolean respawn;
     private static boolean travel;
     private static boolean shop;
+    private static boolean sellAtBases;
     private static int version;
     private static int respawnVersion;
 
@@ -44,6 +45,7 @@ public final class ClientBases {
         if (respawn != previousRespawn || !pointNames.equals(previousPoints)) respawnVersion++;
         travel = packet.travel;
         shop = packet.shop;
+        sellAtBases = packet.sellAtBases;
         version++;
     }
 
@@ -54,6 +56,7 @@ public final class ClientBases {
         respawn = false;
         travel = false;
         shop = false;
+        sellAtBases = false;
         version++;
         respawnVersion++;
     }
@@ -83,6 +86,11 @@ public final class ClientBases {
 
     public static boolean ownPointBase(String pointName) {
         return pointNames.contains(pointName);
+    }
+
+    // WHY: где стоит игрок, решает пересборка магазина; сервер всё равно проверяет каждую продажу
+    public static boolean sellHere() {
+        return !sellAtBases || currentBaseId() != null;
     }
 
     public static boolean shopOnPoint(String pointName) {

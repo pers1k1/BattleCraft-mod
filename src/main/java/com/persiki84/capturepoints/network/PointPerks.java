@@ -7,6 +7,7 @@ import com.persiki84.capturepoints.capture.FinalCapturePoint;
 import com.persiki84.capturepoints.capture.IncomePayout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
+import com.persiki84.capturepoints.capture.PointIncome;
 
 // WHY: что даёт точка, клиенту нужно только для окна точки на карте. Число очков решает сервер:
 // WHY: своё у точки или из режима матча, а цифр режима у игрока нет. Пустой предмет дохода - валюта
@@ -18,9 +19,9 @@ public record PointPerks(int score, ItemStack income, int incomeAmount, int inco
     public static PointPerks of(CapturePoint point) {
         boolean last = point instanceof FinalCapturePoint;
         int score = last ? 0 : MatchModes.pointWorth(point);
-        int income = last ? 0 : point.getPassiveIncomeAmount();
+        int income = last ? 0 : PointIncome.amount(point);
         String buff = point.getBuffEffect() == null ? "" : point.getBuffEffect();
-        return new PointPerks(score, point.getIncomeItem().copy(), income, point.getIncomeIntervalSeconds(),
+        return new PointPerks(score, PointIncome.item(point).copy(), income, PointIncome.intervalSeconds(point),
                 CapturePointManager.incomePayout(), point.getReward().copy(), point.getRewardAmount(),
                 point.getCaptureTime() / TICKS_PER_SECOND, buff, point.getBuffAmplifier());
     }

@@ -13,7 +13,7 @@ public class S2CMatchScorePacket {
     public static final int TEAMS_MAX = 16;
     public static final int TEAM_NAME_MAX = 64;
 
-    public record Team(String name, int score) {}
+    public record Team(String name, int score, int incomeBonus) {}
 
     public final boolean running;
     public final int mode;
@@ -49,6 +49,7 @@ public class S2CMatchScorePacket {
             Team team = packet.teams.get(index);
             buffer.writeUtf(team.name(), TEAM_NAME_MAX);
             buffer.writeVarInt(team.score());
+            buffer.writeVarInt(team.incomeBonus());
         }
     }
 
@@ -61,7 +62,8 @@ public class S2CMatchScorePacket {
         int count = Math.max(0, Math.min(TEAMS_MAX, buffer.readVarInt()));
         List<Team> teams = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
-            teams.add(new Team(buffer.readUtf(TEAM_NAME_MAX), Math.max(0, buffer.readVarInt())));
+            teams.add(new Team(buffer.readUtf(TEAM_NAME_MAX), Math.max(0, buffer.readVarInt()),
+                    Math.max(0, buffer.readVarInt())));
         }
         return new S2CMatchScorePacket(true, mode, target, cap, sudden, teams);
     }

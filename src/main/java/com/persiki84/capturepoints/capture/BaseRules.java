@@ -15,6 +15,7 @@ public final class BaseRules {
     private static boolean respawn = true;
     private static boolean travel = true;
     private static boolean shop = true;
+    private static boolean sellAtBases = true;
     private static int channelSeconds = CHANNEL_DEFAULT;
     private static int cooldownSeconds = COOLDOWN_DEFAULT;
 
@@ -23,12 +24,14 @@ public final class BaseRules {
     public static boolean respawn() { return respawn; }
     public static boolean travel() { return travel; }
     public static boolean shop() { return shop; }
+    public static boolean sellAtBases() { return sellAtBases; }
     public static int channelSeconds() { return channelSeconds; }
     public static int cooldownSeconds() { return cooldownSeconds; }
 
     public static void respawn(boolean value) { respawn = value; }
     public static void travel(boolean value) { travel = value; }
     public static void shop(boolean value) { shop = value; }
+    public static void sellAtBases(boolean value) { sellAtBases = value; }
     public static void channelSeconds(int value) { channelSeconds = Math.max(CHANNEL_MIN, Math.min(CHANNEL_MAX, value)); }
     public static void cooldownSeconds(int value) { cooldownSeconds = Math.max(0, Math.min(COOLDOWN_MAX, value)); }
 
@@ -36,6 +39,7 @@ public final class BaseRules {
         respawn = true;
         travel = true;
         shop = true;
+        sellAtBases = true;
         channelSeconds = CHANNEL_DEFAULT;
         cooldownSeconds = COOLDOWN_DEFAULT;
     }
@@ -45,6 +49,7 @@ public final class BaseRules {
         tag.putBoolean("respawn", respawn);
         tag.putBoolean("travel", travel);
         tag.putBoolean("shop", shop);
+        tag.putBoolean("sell", sellAtBases);
         tag.putInt("channel", channelSeconds);
         tag.putInt("cooldown", cooldownSeconds);
         root.put(KEY, tag);
@@ -58,6 +63,7 @@ public final class BaseRules {
         respawn = !tag.contains("respawn") || tag.getBoolean("respawn");
         travel = !tag.contains("travel") || tag.getBoolean("travel");
         shop = !tag.contains("shop") || tag.getBoolean("shop");
+        sellAtBases = !tag.contains("sell") || tag.getBoolean("sell");
         if (tag.contains("channel")) channelSeconds(tag.getInt("channel"));
         if (tag.contains("cooldown")) cooldownSeconds(tag.getInt("cooldown"));
     }

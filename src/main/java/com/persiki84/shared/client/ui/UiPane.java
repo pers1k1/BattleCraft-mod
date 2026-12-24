@@ -95,7 +95,7 @@ public final class UiPane {
         paneShader.safeGetUniform("PaneFlow").set(UiGlassStyle.fresnelRange(),
                 UiGlassStyle.fresnelHard(), UiGlassStyle.fresnelGlow(), UiGlassProbe.mode());
         paneShader.safeGetUniform("PaneBend").set(UiGlassStyle.bendAim(),
-                UiGlassStyle.bendReach(), 0.0f, 0.0f);
+                UiGlassStyle.bendReach(), UiGlassStyle.polished() ? 1.0f : 0.0f, pixels);
     }
 
     private static float refraction() {
@@ -112,8 +112,7 @@ public final class UiPane {
 
     private static void quad(Matrix4f matrix, float x, float y, float width, float height,
                              float margin, float pixels, float alpha, int texture) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        UiRender.standardBlend();
         RenderSystem.disableCull();
         RenderSystem.setShader(() -> paneShader);
         RenderSystem.setShaderTexture(0, texture);

@@ -18,8 +18,10 @@ public final class ModeView {
 
     public record Settings(boolean quarries, int pointScore, int killScore, int vehicleScore, int transportScore,
                            int scoreTarget, int capMinutes, int suddenMargin, int suddenMinutes, int startMoney,
+                           int pointIncome, int baseIncome, int catchUpGap, int catchUpBonus,
+                           int catchUpFloor, int smallTeamShare, int armedLimit, int airLimit,
                            String description, List<KitTile> kit) {
-        static final Settings NONE = new Settings(true, 0, 0, 0, 0, 0, 0, 0, 0, 0, "", List.of());
+        static final Settings NONE = new Settings(true, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, "", List.of());
     }
 
     private final boolean arrived;
@@ -53,6 +55,10 @@ public final class ModeView {
                 tag.getInt(ModeMenuState.TRANSPORT_SCORE), tag.getInt(ModeMenuState.TARGET), tag.getInt(ModeMenuState.CAP),
                 tag.getInt(ModeMenuState.SUDDEN_MARGIN), tag.getInt(ModeMenuState.SUDDEN_MINUTES),
                 (int) Math.min(Integer.MAX_VALUE, tag.getLong(ModeMenuState.MONEY)),
+                tag.getInt(ModeMenuState.POINT_INCOME), tag.getInt(ModeMenuState.BASE_INCOME),
+                tag.getInt(ModeMenuState.CATCH_UP_GAP), tag.getInt(ModeMenuState.CATCH_UP_BONUS),
+                tag.getInt(ModeMenuState.CATCH_UP_FLOOR), tag.getInt(ModeMenuState.SMALL_TEAM),
+                tag.getInt(ModeMenuState.ARMED_LIMIT), tag.getInt(ModeMenuState.AIR_LIMIT),
                 tag.getString(ModeMenuState.DESCRIPTION), kit(tag));
     }
 

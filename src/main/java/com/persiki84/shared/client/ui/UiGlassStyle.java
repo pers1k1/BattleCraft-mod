@@ -50,6 +50,7 @@ public final class UiGlassStyle {
     public static final float TEXT_WEIGHT = 0.0f;
 
     private static boolean liquid = true;
+    private static boolean polished;
     private static float density = DENSITY;
     private static float surfaceAlpha = SURFACE_ALPHA;
     private static float liftGain = LIFT_GAIN;
@@ -122,11 +123,20 @@ public final class UiGlassStyle {
         liquid = value;
     }
 
+    public static void polished(boolean value) {
+        polished = value;
+    }
+
+    public static boolean polished() {
+        return polished && liquid && UiQuality.refracting();
+    }
+
     public static boolean liquid() {
         return liquid;
     }
 
     public static void reset() {
+        polished = false;
         resetMaterial();
         resetLens();
         resetBlur();

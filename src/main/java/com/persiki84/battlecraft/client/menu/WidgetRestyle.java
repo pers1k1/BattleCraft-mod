@@ -183,7 +183,9 @@ public final class WidgetRestyle {
             AbstractWidget widget = slot.widget;
             if (!widget.active || !widget.visible || !widget.isMouseOver(mouseX, mouseY)) continue;
             if (slot.clip != null && !slot.clip.isMouseOver(mouseX, mouseY)) continue;
-            state(widget).press.snap(1.0f);
+            State state = state(widget);
+            state.dragging = widget instanceof AbstractSliderButton;
+            state.press.snap(1.0f);
             return true;
         }
         return false;
@@ -322,8 +324,11 @@ public final class WidgetRestyle {
             UiSkin.button(graphics, x, y, width, height, slot.message, widget.active,
                     focus, state.press.to(0.0f, delta), labelScale);
         } else {
-            UiSkin.slider(graphics, x, y, width, height, slot.message, widget.active,
-                    focus, state.value.to((float) raw, delta), labelScale);
+            if (state.dragging && (!widget.active || !UiInput.mouseDown())) state.dragging = false;
+            if (state.dragging && UiGlassStyle.polished()) state.value.snap((float) raw);
+            UiSkin.slider(graphics, x, y, width, height, slot.message, widget.active, focus,
+                    state.value.to((float) raw, delta), labelScale,
+                    state.press.to(state.dragging ? 1.0f : 0.0f, delta));
         }
     }
 
@@ -355,6 +360,7 @@ public final class WidgetRestyle {
         private final Smooth hover = new Smooth(0.0f, 16.0f);
         private final Smooth press = new Smooth(0.0f, 22.0f);
         private final Smooth value = new Smooth(24.0f);
+        private boolean dragging;
         private boolean announced;
     }
 }

@@ -252,11 +252,19 @@ final class PointInspector {
         heading(stack, x, width, "capturepoints.menu.group.score");
         add(stack, x, width, scoreRow());
         heading(stack, x, width, "capturepoints.menu.group.income");
-        add(stack, x, width, itemRow("incomeItem", "capturepoints.menu.income_item", PointEntry::income,
-                PointStudioScreen.INCOME));
-        add(stack, x, width, amountRow("incomeAmount", "capturepoints.menu.income", false));
-        add(stack, x, width, number("interval", "capturepoints.menu.income_interval", "incomeInterval", 1,
-                MAX_SECONDS, 10, "setincomeinterval"));
+        add(stack, x, width, toggle("incomeByMode", "capturepoints.menu.income_mode", "setincomemode"));
+        if (entry.flag("incomeByMode")) {
+            add(stack, x, width, row("modeIncome", () -> new ActionRow(0, 0, 10, ROW,
+                    Component.translatable("capturepoints.menu.mode_income"),
+                    () -> Component.translatable("capturepoints.menu.mode_rate", current(e -> e.number("modeIncome"))),
+                    () -> command("setincomemode", "false")).hint("capturepoints.menu.mode_income.hint")));
+        } else {
+            add(stack, x, width, itemRow("incomeItem", "capturepoints.menu.income_item", PointEntry::income,
+                    PointStudioScreen.INCOME));
+            add(stack, x, width, amountRow("incomeAmount", "capturepoints.menu.income", false));
+            add(stack, x, width, number("interval", "capturepoints.menu.income_interval", "incomeInterval", 1,
+                    MAX_SECONDS, 10, "setincomeinterval"));
+        }
         buildBuff(stack, x, width);
     }
 

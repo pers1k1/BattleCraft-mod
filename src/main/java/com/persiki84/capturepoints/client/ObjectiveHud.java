@@ -40,6 +40,9 @@ public final class ObjectiveHud {
 
     private static boolean finalOpen;
 
+    private static final float BONUS_WIDTH = 52.0f;
+    private static int heldBonus;
+    private static Component bonusLabel = Component.empty();
     private static int heldMine;
     private static int heldTheirs;
     private static final int SAMPLE_POINTS = 3;
@@ -86,7 +89,7 @@ public final class ObjectiveHud {
         if (barToggle.cleared() && !active) clearHeld();
         if (alpha <= 0.01f || (heldTotal <= 0 && !scoring)) return 0.0f;
 
-        float width = scoreWidth() * 2.0f + CLOCK_WIDTH;
+        float width = scoreWidth() * 2.0f + CLOCK_WIDTH + (heldBonus > 0 ? BONUS_WIDTH : 0);
         float x = centerX - width / 2.0f;
         float y = top - (1.0f - UiAnim.easeOut(alpha)) * 6.0f;
 
@@ -100,7 +103,7 @@ public final class ObjectiveHud {
         boolean staged = heldTotal <= 0 && !scoring;
         if (staged) stageSample();
         try {
-            float width = scoreWidth() * 2.0f + CLOCK_WIDTH;
+            float width = scoreWidth() * 2.0f + CLOCK_WIDTH + (heldBonus > 0 ? BONUS_WIDTH : 0);
             float x = centerX - width / 2.0f;
             HudLayout.sample(HudSlot.OBJECTIVE, width, BAR_HEIGHT);
             UiVital.card(graphics, x, top, width, BAR_HEIGHT, UiMetrics.radius(BAR_HEIGHT), alpha);
@@ -123,6 +126,7 @@ public final class ObjectiveHud {
     }
 
     private static void clearHeld() {
+        heldBonus = 0;
         heldTotal = 0;
         heldSeconds = 0L;
         heldMine = 0;
@@ -144,6 +148,11 @@ public final class ObjectiveHud {
     private static void renderScoreboard(GuiGraphics graphics, Minecraft mc, float x, float y, float width,
                                          float alpha, Board shown) {
         float scoreY = UiRender.centerY(y, BAR_HEIGHT, SCORE_SCALE);
+        if (heldBonus > 0) {
+            width -= BONUS_WIDTH;
+            UiRender.textCentered(graphics, mc.font, bonusLabel, x + width + BONUS_WIDTH / 2.0f - 1.0f,
+                    UiRender.centerY(y, BAR_HEIGHT, 0.72f), 0.72f, UiTheme.alpha(UiAccent.text(), alpha), false);
+        }
         float side = scoreWidth();
         UiTicker clock = countingDown ? shown.countdown : shown.clock;
         shown.mine.set(heldMine);
@@ -195,6 +204,11 @@ public final class ObjectiveHud {
     // WHY: конца внезапной смерти; без режима остаётся прежний счёт удержанных точек и часы вперёд
     private static void measureScore(String team) {
         scoring = ClientMatchMode.running();
+        int bonus = scoring ? ClientMatchMode.incomeBonus(team) : 0;
+        if (bonus != heldBonus) {
+            heldBonus = bonus;
+            bonusLabel = Component.translatable("battlecraft.economy.hud", bonus);
+        }
         suddenShown = scoring && ClientMatchMode.sudden();
         countingDown = scoring && (suddenShown || ClientMatchMode.capMinutes() > 0);
         if (!scoring) return;

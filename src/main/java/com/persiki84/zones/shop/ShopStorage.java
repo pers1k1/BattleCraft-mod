@@ -83,9 +83,9 @@ public final class ShopStorage {
         }
     }
 
-    public static void save(ServerLevel level, Collection<ShopSection> sections) {
+    public static boolean save(ServerLevel level, Collection<ShopSection> sections) {
         Path path = WorldFiles.pathFor(level, FOLDER, FILE);
-        if (path == null) return;
+        if (path == null) return false;
 
         List<StoredSection> stored = new ArrayList<>();
         for (ShopSection section : sections) {
@@ -99,8 +99,10 @@ public final class ShopStorage {
                 GSON.toJson(stored, SECTION_LIST, writer);
             }
             WorldFiles.moveIntoPlace(temporary, path);
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             LOGGER.error("Failed to write {}", path, e);
+            return false;
         }
     }
 

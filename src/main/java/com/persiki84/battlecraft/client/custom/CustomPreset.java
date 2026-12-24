@@ -20,7 +20,7 @@ public enum CustomPreset {
     BLUR("blur", UiQuality.Mode.BLUR, false),
     PLAIN("plain", UiQuality.Mode.PLAIN, false);
 
-    private static final float DIM_BRIGHTNESS = 0.72f;
+    private static final float DIM_BRIGHTNESS = 0.79f;
     private static final float CLEAR_DIM_BRIGHTNESS = 0.55f;
 
     private final String id;
@@ -43,6 +43,10 @@ public enum CustomPreset {
 
     public boolean liquid() {
         return liquid;
+    }
+
+    public boolean polished() {
+        return this == DEW_DIM || this == CLEAR || this == CLEAR_DIM;
     }
 
     public String translationKey() {
@@ -139,14 +143,12 @@ public enum CustomPreset {
     }
 
     private static void clear(Map<GlassKey, Float> tuned) {
-        dew(tuned);
-        tuned.put(GlassKey.BLUR_SHRINK, 1.0f);
+        polished(tuned);
         tuned.put(GlassKey.BLUR_LEVELS, 1.0f);
         tuned.put(GlassKey.BLUR_DOWN, 0.0f);
         tuned.put(GlassKey.BLUR_UP, 0.0f);
         tuned.put(GlassKey.BLUR_POLISH, 0.0f);
         tuned.put(GlassKey.DENSITY, 0.1f);
-        tuned.put(GlassKey.PULL, 18.0f);
     }
 
     private static void outward(Map<GlassKey, Float> tuned) {
@@ -158,8 +160,24 @@ public enum CustomPreset {
     }
 
     private static void dewDim(Map<GlassKey, Float> tuned) {
-        dew(tuned);
+        polished(tuned);
         tuned.put(GlassKey.BRIGHTNESS, DIM_BRIGHTNESS);
+        tuned.put(GlassKey.DENSITY, 0.26f);
+        tuned.put(GlassKey.BLUR_DOWN, 0.9f);
+        tuned.put(GlassKey.BLUR_UP, 0.58f);
+    }
+
+    private static void polished(Map<GlassKey, Float> tuned) {
+        dew(tuned);
+        tuned.put(GlassKey.BAND, 12.0f);
+        tuned.put(GlassKey.PULL, 6.8f);
+        tuned.put(GlassKey.BEND_REACH, 1.65f);
+        tuned.put(GlassKey.DISPERSION, 0.095f);
+        tuned.put(GlassKey.ZOOM, 0.038f);
+        tuned.put(GlassKey.SATURATION, 1.14f);
+        tuned.put(GlassKey.BLUR_SHRINK, 1.0f);
+        tuned.put(GlassKey.FRESNEL_GLOW, 0.32f);
+        tuned.put(GlassKey.HUSH, 0.17f);
     }
 
     private static void clearDim(Map<GlassKey, Float> tuned) {

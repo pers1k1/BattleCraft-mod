@@ -3,27 +3,25 @@ package com.persiki84.battlecraft.client.island;
 import com.persiki84.shared.client.ui.Spring;
 import com.persiki84.shared.client.ui.UiAnim;
 
-// WHY: ход снят покадрово с записи iOS (60 кадров в секунду). Раскрытие: таблетка за 0.2 с сжимается
-// WHY: до 0.815 ширины и 0.94 высоты, затем форма идёт к карточке пружиной response 0.51 с, damping
-// WHY: 0.815 с перелётом около процента. Сворачивание идёт сразу пружиной 0.47 с, damping 0.86.
-// WHY: Владелец 03.10.2026 вечер: окно не размывается никогда, размывается только содержимое внутри.
+// WHY: IMG_1124, 0.40–0.95 с. Сначала сжимается корпус, затем растёт карточка.
+// WHY: Размывается только содержимое, контур остаётся резким.
 // WHY: Общие части таблетки и карточки перелетают по доле формы, а части одной раскладки перетекают
 // WHY: внахлёст под кривой размытия: она поднимается за 0.12 с и снимается за последние 0.2 с хода.
 // WHY: Щелчок посреди хода подхватывает пружину с её скоростью, а доли и размытие с текущих значений
 public final class IslandMorph {
-    public static final float BLUR = 4.0f;
-    public static final float SQUEEZE_WIDTH = 0.815f;
+    public static final float BLUR = 4.6f;
+    public static final float SQUEEZE_WIDTH = 0.78f;
     public static final float SQUEEZE_HEIGHT = 0.94f;
-    private static final float SQUEEZE_SECONDS = 0.2f;
+    private static final float SQUEEZE_SECONDS = 0.18f;
     private static final float ANTICIPATE_BELOW = 0.05f;
-    private static final float OPEN_RESPONSE = 0.51f;
+    private static final float OPEN_RESPONSE = 0.45f;
     private static final float OPEN_DAMPING = 0.815f;
-    private static final float CLOSE_RESPONSE = 0.47f;
+    private static final float CLOSE_RESPONSE = 0.36f;
     private static final float CLOSE_DAMPING = 0.86f;
-    private static final float FOG_IN = 0.12f;
+    private static final float FOG_IN = 0.095f;
     private static final float FOG_OUT = 0.2f;
     private static final float OPEN_SECONDS = 0.32f;
-    private static final float CLOSE_SECONDS = 0.36f;
+    private static final float CLOSE_SECONDS = 0.31f;
     private static final float OPEN_BLEND_LEAD = 0.08f;
     private static final float OPEN_BLEND_FLOOR = 0.02f;
     private static final float OPEN_BLEND_TAIL = 0.12f;
@@ -107,7 +105,8 @@ public final class IslandMorph {
             squeeze = fromSqueeze + (1.0f - fromSqueeze) * UiAnim.smoothstep(0.0f, lead, elapsed);
             return;
         }
-        shaper.to(1.0f, delta);
+        if (lead > 0.0f) squeeze = 1.0f;
+        shaper.to(1.0f, Math.min(delta, elapsed - lead));
     }
 
     private void stepClose(float delta) {
@@ -197,6 +196,17 @@ public final class IslandMorph {
 
     public float card() {
         return UiAnim.clamp01(card);
+    }
+
+    // WHY: в сжатой капсуле две размытые строки не должны просвечивать друг сквозь друга.
+    public float ink() {
+        float overlap = 4.0f * card() * pill();
+        return 1.0f - blur() * (0.25f + 0.72f * overlap);
+    }
+
+    // WHY: в IMG_1124 боковой индикатор исчезает в корпусе раньше роста карточки.
+    public float separation() {
+        return pill() * (1.0f - UiAnim.smoothstep(0.0f, 0.88f, blur()));
     }
 
     public float blur() {

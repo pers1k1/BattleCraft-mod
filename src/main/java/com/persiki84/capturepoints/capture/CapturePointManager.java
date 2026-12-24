@@ -1,5 +1,6 @@
 package com.persiki84.capturepoints.capture;
 
+import com.persiki84.battlecraft.mode.MatchEconomy;
 import com.persiki84.capturepoints.CapturePointsMod;
 import com.persiki84.capturepoints.event.BlockProtectionHandler;
 import com.persiki84.capturepoints.network.*;
@@ -155,20 +156,24 @@ public class CapturePointManager {
     }
 
     private static void applyIncome(CapturePoint point, String owner) {
-        if (point.getPassiveIncomeAmount() <= 0) return;
+        if (!PointIncome.pays(point)) return;
 
         point.incrementIncomeTimer();
-        int intervalTicks = point.getIncomeIntervalSeconds() * SECOND_TICKS;
+        int intervalTicks = PointIncome.intervalSeconds(point) * SECOND_TICKS;
         if (intervalTicks <= 0) intervalTicks = DEFAULT_INCOME_TICKS;
 
         if (point.getIncomeTimer() >= intervalTicks) {
             point.resetIncomeTimer();
-            distributeIncome(owner, point.getIncomeItem(), point.getPassiveIncomeAmount(), point.getName());
+            distributeIncome(owner, PointIncome.item(point), PointIncome.amount(point), point.getName());
         }
     }
 
-    private static void distributeIncome(String teamName, ItemStack itemTemplate, int amount, String pointName) {
+    // WHY: догонялка и доля меньшей команды множат доход до разводки, поэтому казна, «поровну» и
+    // WHY: «каждому» получают один и тот же бонус
+    private static void distributeIncome(String teamName, ItemStack itemTemplate, int baseAmount, String pointName) {
         if (currentServer == null || teamName == null) return;
+        int amount = MatchEconomy.scaledIncome(teamName, baseAmount);
+        if (amount <= 0) return;
 
         ItemStack incomeStack;
         if (itemTemplate == null || itemTemplate.isEmpty()) {
@@ -233,7 +238,7 @@ public class CapturePointManager {
     }
 
     private static boolean hasBonus(CapturePoint point) {
-        return point.getPassiveIncomeAmount() > 0 || point.getBuffEffect() != null;
+        return PointIncome.pays(point) || point.getBuffEffect() != null;
     }
 
     // WHY: стойку в незагруженном чанке не найти, и рядом ставилась бы вторая, пока первая ждёт
@@ -301,13 +306,14 @@ public class CapturePointManager {
         MutableComponent text = Component.translatable("capturepoints.hologram.bonus")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
 
-        if (point.getPassiveIncomeAmount() > 0) {
-            Component itemName = point.getIncomeItem() == null || point.getIncomeItem().isEmpty()
+        if (PointIncome.pays(point)) {
+            ItemStack income = PointIncome.item(point);
+            Component itemName = income == null || income.isEmpty()
                     ? Component.translatable("capturepoints.hologram.currency")
-                    : point.getIncomeItem().getHoverName();
-            int mins = Math.max(1, point.getIncomeIntervalSeconds() / 60);
+                    : income.getHoverName();
+            int mins = Math.max(1, PointIncome.intervalSeconds(point) / 60);
             text = text.append(Component.translatable("capturepoints.hologram.income",
-                    point.getPassiveIncomeAmount(), itemName, mins).withStyle(ChatFormatting.YELLOW));
+                    PointIncome.amount(point), itemName, mins).withStyle(ChatFormatting.YELLOW));
         }
 
         String effect = point.getBuffEffect();
@@ -649,14 +655,7 @@ public class CapturePointManager {
     public static void load(MinecraftServer server) {
         if (server == null) return;
         currentServer = server;
-        CaptureSessions.cancelAll();
-        capturePoints.clear();
-        finalPoints.clear();
-        TeamTreasury.forget();
-        incomePayout = IncomePayout.DEFAULT;
-        BaseRules.reset();
-        finalForcedOpen = false;
-        loadFailed = false;
+        resetWorld();
 
         Path dataFile = server.getWorldPath(LevelResource.ROOT).resolve(DATA_FOLDER).resolve(DATA_FILE);
         if (!Files.exists(dataFile)) {
@@ -668,10 +667,30 @@ public class CapturePointManager {
             CapturePointsMod.LOGGER.info("Loaded {} capture points and {} final points",
                     capturePoints.size(), finalPoints.size());
         } catch (Exception e) {
+            resetWorld();
             loadFailed = true;
             CapturePointsMod.LOGGER.error("Failed to load capture points", e);
             setAside(dataFile);
         }
+    }
+
+    static void resetWorld() {
+        CaptureSessions.cancelAll();
+        capturePoints.clear();
+        finalPoints.clear();
+        TeamTreasury.forget();
+        incomePayout = IncomePayout.DEFAULT;
+        BaseRules.reset();
+        finalForcedOpen = false;
+        finalForOpenerOnly = false;
+        globalCaptureMarkers = true;
+        globalFinalMarkers = true;
+        BlockProtectionHandler.restore(false, false, false);
+        com.persiki84.capturepoints.event.PlacedBlocks.clear();
+        CaptureRewards.clear();
+        TeamCooldowns.clear();
+        ticks = 0;
+        loadFailed = false;
     }
 
     // WHY: нечитаемый файл уезжает в сторону, а не перезаписывается первым же сохранением:

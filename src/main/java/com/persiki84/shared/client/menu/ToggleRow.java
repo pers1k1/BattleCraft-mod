@@ -4,6 +4,7 @@ import com.persiki84.shared.client.ui.Smooth;
 import com.persiki84.shared.client.ui.UiAccent;
 import com.persiki84.shared.client.ui.UiFrame;
 import com.persiki84.shared.client.ui.UiGlass;
+import com.persiki84.shared.client.ui.UiGlassControl;
 import com.persiki84.shared.client.ui.UiGlassStyle;
 import com.persiki84.shared.client.ui.UiRender;
 import com.persiki84.shared.client.ui.UiRestFrame;
@@ -50,6 +51,12 @@ public class ToggleRow extends MenuRow {
     }
 
     private void renderTrack(GuiGraphics graphics, float trackX, float trackY, float shift, float focus) {
+        if (UiGlassControl.active()) {
+            float pulse = Math.max(pressure(), 4.0f * shift * (1.0f - shift));
+            UiGlassControl.toggle(graphics, trackX, trackY, TRACK_WIDTH, TRACK_HEIGHT, shift,
+                    pulse, focus, valueTint(0xFF30D158), valueAlpha());
+            return;
+        }
         boolean switching = UiGlassStyle.switching(true);
         try {
             paintTrack(graphics, trackX, trackY, shift, focus);

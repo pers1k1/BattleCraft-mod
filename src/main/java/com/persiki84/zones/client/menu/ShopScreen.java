@@ -211,8 +211,9 @@ public class ShopScreen extends GlassScreen {
 
         UiButton sell = new UiButton(sellLeft(), headerRowTop(), SELL_WIDTH, HEADER_ROW_HEIGHT,
                 sellLabel(), pressed -> sellAll());
-        sell.hint("zones.shop.sell.hint");
-        sell.active = shownPending > 0;
+        boolean here = ClientBases.sellHere();
+        sell.hint(here ? "zones.shop.sell.hint" : "zones.shop.sell.at_base.hint");
+        sell.active = shownPending > 0 && here;
         addRenderableWidget(sell);
     }
 

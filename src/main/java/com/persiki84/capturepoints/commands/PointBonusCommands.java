@@ -1,5 +1,6 @@
 package com.persiki84.capturepoints.commands;
 
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -40,6 +41,7 @@ public final class PointBonusCommands {
         root.then(rewardBranch(points, lookup, build))
                 .then(plain("removereward", "reward_removed", points, lookup, PointBonusCommands::clearReward))
                 .then(incomeBranch(points, lookup, build))
+                .then(incomeModeBranch(points, lookup))
                 .then(intervalBranch(points, lookup))
                 .then(buffBranch(points, lookup))
                 .then(plain("clearbuff", "buff_cleared", points, lookup, PointBonusCommands::clearBuff))
@@ -67,6 +69,14 @@ public final class PointBonusCommands {
                         .then(Commands.argument("item", ItemArgument.item(build))
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(0, MAX_AMOUNT))
                                         .executes(context -> setIncome(context, lookup)))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> incomeModeBranch(
+            SuggestionProvider<CommandSourceStack> points, Function<String, CapturePoint> lookup) {
+        return Commands.literal("setincomemode")
+                .then(named(points)
+                        .then(Commands.argument("value", BoolArgumentType.bool())
+                                .executes(context -> setIncomeMode(context, lookup))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> intervalBranch(
@@ -153,6 +163,19 @@ public final class PointBonusCommands {
         ItemStack item = ItemArgument.getItem(context, "item").createItemStack(1, false);
         point.setIncomeItem(item);
         point.setPassiveIncomeAmount(IntegerArgumentType.getInteger(context, "amount"));
+        point.setIncomeByMode(false);
+        point.resetIncomeTimer();
+        return confirm(context, "capturepoints.success.income_updated", point);
+    }
+
+    // WHY: «по режиму» платит валютой раз в минуту числом режима; своё число возвращается, как только
+    // WHY: оператор задаёт точке свой доход или интервал
+    private static int setIncomeMode(CommandContext<CommandSourceStack> context, Function<String, CapturePoint> lookup)
+            throws CommandSyntaxException {
+        CapturePoint point = resolve(context, lookup);
+        if (point == null) return 0;
+
+        point.setIncomeByMode(BoolArgumentType.getBool(context, "value"));
         point.resetIncomeTimer();
         return confirm(context, "capturepoints.success.income_updated", point);
     }
@@ -162,6 +185,7 @@ public final class PointBonusCommands {
         if (point == null) return 0;
 
         point.setIncomeIntervalSeconds(IntegerArgumentType.getInteger(context, "seconds"));
+        point.setIncomeByMode(false);
         point.resetIncomeTimer();
         return confirm(context, "capturepoints.success.income_interval_updated", point);
     }

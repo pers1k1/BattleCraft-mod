@@ -24,9 +24,21 @@ final class ModeJson {
         mode.suddenMargin(whole(source, "suddenMargin", mode.suddenMargin()));
         mode.suddenMinutes(whole(source, "suddenMinutes", mode.suddenMinutes()));
         mode.startMoney(money(source, mode.startMoney()));
+        readEconomy(mode, source);
         mode.description(JsonRead.text(source, "description"));
         readKit(mode, source.get("kit"));
         return mode;
+    }
+
+    private static void readEconomy(MatchMode mode, JsonObject source) {
+        mode.pointIncome(whole(source, "pointIncome", mode.pointIncome()));
+        mode.baseIncome(whole(source, "baseIncome", mode.baseIncome()));
+        mode.catchUpGap(whole(source, "catchUpGap", mode.catchUpGap()));
+        mode.catchUpBonus(whole(source, "catchUpBonus", mode.catchUpBonus()));
+        mode.catchUpFloor(whole(source, "catchUpFloor", mode.catchUpFloor()));
+        mode.smallTeamShare(whole(source, "smallTeamShare", mode.smallTeamShare()));
+        mode.armedLimit(whole(source, "armedLimit", mode.armedLimit()));
+        mode.airLimit(whole(source, "airLimit", mode.airLimit()));
     }
 
     private static int whole(JsonObject source, String key, int fallback) {
@@ -70,6 +82,14 @@ final class ModeJson {
         target.addProperty("suddenMargin", mode.suddenMargin());
         target.addProperty("suddenMinutes", mode.suddenMinutes());
         target.addProperty("startMoney", mode.startMoney());
+        target.addProperty("pointIncome", mode.pointIncome());
+        target.addProperty("baseIncome", mode.baseIncome());
+        target.addProperty("catchUpGap", mode.catchUpGap());
+        target.addProperty("catchUpBonus", mode.catchUpBonus());
+        target.addProperty("catchUpFloor", mode.catchUpFloor());
+        target.addProperty("smallTeamShare", mode.smallTeamShare());
+        target.addProperty("armedLimit", mode.armedLimit());
+        target.addProperty("airLimit", mode.airLimit());
         target.addProperty("description", mode.description());
         target.add("kit", kit(mode));
         return target;

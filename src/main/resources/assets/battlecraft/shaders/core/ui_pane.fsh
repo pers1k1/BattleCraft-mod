@@ -26,13 +26,21 @@ const float RED_INDEX = 0.985;
 const float BLUE_INDEX = 1.015;
 const float PROBE_TRAVEL = 200.0;
 
-float squircleDistance(vec2 point, vec2 halfSize, float radius, float power) {
-    vec2 outside = abs(point) - halfSize + radius;
-    vec2 corner = max(outside, 0.0);
-    float reach = power <= 2.01
-            ? length(corner)
-            : pow(pow(corner.x, power) + pow(corner.y, power), 1.0 / power);
-    return reach + min(max(outside.x, outside.y), 0.0) - radius;
+// Derivatives of distance alone share a normal across each 2x2 fragment block.
+// Differentiate the shape analytically and transform its gradient into screen space.
+float squircleDistance(vec2 point, vec2 halfSize, float radius, float power, out vec2 gradient) {
+    vec2 d = abs(point) - halfSize + radius;
+    vec2 corner = max(d, 0.0);
+    float scale = max(corner.x, corner.y);
+    if (scale < 0.0001) {
+        gradient = sign(point) * (d.x > d.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+        return max(d.x, d.y) - radius;
+    }
+    vec2 unit = corner / scale;
+    float reach = power <= 2.01 ? length(corner)
+            : scale * pow(pow(unit.x, power) + pow(unit.y, power), 1.0 / power);
+    gradient = sign(point) * pow(corner / reach, vec2(max(1.0, power - 1.0)));
+    return reach - radius;
 }
 
 vec4 backdrop(vec2 uv) {
@@ -118,10 +126,13 @@ float rimGlow(float outside, float range, float hardness) {
 
 void main() {
     vec2 halfSize = PaneShape.xy;
-    float edge = squircleDistance(localPoint, halfSize, PaneShape.z, PaneEdge.w);
+    vec2 gradient;
+    float edge = squircleDistance(localPoint, halfSize, PaneShape.z, PaneEdge.w, gradient);
+    bool polished = PaneBend.z > 0.5;
+    float unit = max(0.5, PaneBend.w);
     float skirt = max(0.0, PaneEdge.x * chaosAt(localPoint, PaneEdge.y, PaneEdge.z));
-    float feather = max(1.0, fwidth(edge));
-    vec2 slope = vec2(dFdx(edge), dFdy(edge));
+    vec2 slope = vec2(dot(gradient, dFdx(localPoint)), dot(gradient, dFdy(localPoint)));
+    float feather = max(1.05, 1.14 * (abs(slope.x) + abs(slope.y)));
     float steep = length(slope);
     vec2 normal = steep < 1.0e-5 ? vec2(0.0, 0.0) : slope / steep;
 
@@ -135,31 +146,61 @@ void main() {
     reveal *= clamp((skirt - edge) / feather + 0.5, 0.0, 1.0);
 
     float thickness = max(1.0, PaneLens.x);
-    float carry = bendAt(max(0.0, depth), thickness, PaneLens.y, PaneGrade.w);
-    vec2 offset = normal * carry * PaneBend.x * PaneBend.y * thickness / ScreenSize;
+    vec2 offset;
 
+    float shortSide = min(halfSize.x, halfSize.y);
     float zoom = PaneLens.z * smoothFade(max(0.0, depth) / max(1.0, halfSize.x));
+    if (polished) {
+        // A rounded shoulder with finite slope avoids the grazing-angle spike at the silhouette.
+        float t = clamp(depth / thickness, 0.0, 1.0);
+        float angle = pow(1.0 - t, max(1.0, PaneGrade.w * 0.68)) * 0.92;
+        float incident = asin(angle);
+        float transmitted = asin(clamp(angle / max(1.0, PaneLens.y), 0.0, 1.0));
+        float bend = tan(incident - transmitted) * PaneBend.x * PaneBend.y;
+        float strength = mix(0.34, 1.0, smoothstep(5.0, 18.0, shortSide / unit));
+        float arc = smoothstep(0.0, 0.6, PaneShape.z / max(thickness, 1.0));
+        offset = normal * (bend * strength * arc * thickness) / ScreenSize;
+        zoom = PaneLens.z * strength * smoothFade(depth / max(1.0, shortSide));
+    } else {
+        float carry = bendAt(max(0.0, depth), thickness, PaneLens.y, PaneGrade.w);
+        offset = normal * carry * PaneBend.x * PaneBend.y * thickness / ScreenSize;
+    }
     vec2 straight = gl_FragCoord.xy / ScreenSize;
     vec2 spot = mix(straight, PaneCentre / ScreenSize, zoom);
 
     float spread = PaneGrade.x * 20.0;
-    vec4 glass;
-    glass.r = backdrop(warp(spot + offset * (1.0 - (RED_INDEX - 1.0) * spread))).r;
-    glass.g = backdrop(warp(spot + offset)).g;
-    glass.b = backdrop(warp(spot + offset * (1.0 - (BLUE_INDEX - 1.0) * spread))).b;
-    glass.a = 1.0;
+    vec3 glass = backdrop(warp(spot + offset)).rgb;
+    // The flat interior has a single sample position shared by all three channels.
+    if (depth < thickness && spread > 0.0) {
+        glass.r = backdrop(warp(spot + offset * (1.0 - (RED_INDEX - 1.0) * spread))).r;
+        glass.b = backdrop(warp(spot + offset * (1.0 - (BLUE_INDEX - 1.0) * spread))).b;
+    }
 
-    float grey = dot(glass.rgb, LUMA);
-    glass.rgb = clamp(mix(vec3(grey), glass.rgb, PaneGrade.y) * PaneGrade.z, 0.0, 1.0);
+    float grey = dot(glass, LUMA);
+    glass = clamp(mix(vec3(grey), glass, PaneGrade.y) * PaneGrade.z, 0.0, 1.0);
 
     float rise = clamp((localPoint.y + halfSize.y) / max(1.0, halfSize.y * 2.0), 0.0, 1.0);
     vec4 body = mix(PaneTop, PaneBottom, rise);
     float bodyAlpha = clamp(body.a * PaneShape.w * reveal, 0.0, 1.0);
-    vec3 blended = mix(glass.rgb, body.rgb, bodyAlpha);
+    vec3 blended = mix(glass, body.rgb, bodyAlpha);
 
-    float sheen = edge >= 0.0
-            ? 0.0
-            : rimGlow(edge, PaneFlow.x, PaneFlow.y) * PaneFlow.z * 0.7 * min(1.0, steep) * reveal;
+    float sheen = rimGlow(min(edge, 0.0), PaneFlow.x, PaneFlow.y) * PaneFlow.z * 0.7
+            * min(1.0, steep) * (1.0 - smoothstep(-0.5 * feather, 0.5 * feather, edge));
+    if (polished) {
+        float inside = max(0.0, depth);
+        float rim = max(0.84, 0.52 * unit);
+        float reflection = dot(normal, vec2(-0.57, 0.82164));
+        float line = 1.0 - smoothstep(rim - 0.5 * feather, rim + 0.5 * feather, inside);
+        float falloff = exp(-inside / max(1.0, thickness * 0.44));
+        float grazing = pow(abs(reflection), 3.0);
+        float light = 0.32 + grazing * (reflection > 0.0 ? 1.04 : 0.68);
+        sheen = PaneFlow.z * light * (line + 0.30 * falloff) + sheen * 0.18;
+        // A shaded inner lip and luminance-dependent veil hold contrast over bright scenery.
+        blended *= 1.0 - 0.13 * falloff * (1.0 - line) - 0.16 * smoothstep(0.48, 0.95, grey);
+        blended += vec3(0.013, 0.016, 0.021) * (1.0 - rise);
+        float noise = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        blended += (noise - 0.5) / 255.0;
+    }
     vec3 sheenTint = mix(vec3(1.0), body.rgb, bodyAlpha * 0.5);
     blended = mix(blended, sheenTint, clamp(sheen, 0.0, 1.0));
 

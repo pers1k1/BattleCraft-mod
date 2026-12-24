@@ -1,6 +1,7 @@
 package com.persiki84.battlecraft.mixin.superb;
 
 import com.persiki84.battlecraft.mode.MatchKills;
+import com.persiki84.battlecraft.vehicles.VehicleQuota;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,5 +26,7 @@ public abstract class VehicleDestroyMixin {
     @Inject(method = "destroy", at = @At("HEAD"))
     private void battlecraft$scoreWreck(CallbackInfo info) {
         MatchKills.vehicleDestroyed((Entity) (Object) this, hasWeapon(), getLastAttacker(), getLastDriverUUID());
+        Entity vehicle = (Entity) (Object) this;
+        if (!vehicle.level().isClientSide()) VehicleQuota.release(vehicle.getUUID());
     }
 }

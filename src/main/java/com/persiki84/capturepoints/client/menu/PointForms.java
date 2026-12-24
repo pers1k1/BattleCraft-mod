@@ -40,6 +40,7 @@ final class PointForms {
     private ToggleRow baseRespawnRow;
     private ToggleRow baseTravelRow;
     private ToggleRow baseShopRow;
+    private ToggleRow baseSellRow;
     private NumberRow baseChannelRow;
     private NumberRow baseCooldownRow;
     private final ToggleRow protectionRow;
@@ -126,6 +127,8 @@ final class PointForms {
                 value -> screen.now(POINT + "bases travel " + value));
         baseShopRow = toggle("capturepoints.menu.bases.shop", CapturePointMenuState.BASE_SHOP,
                 value -> screen.now(POINT + "bases shop " + value));
+        baseSellRow = toggle("capturepoints.menu.bases.sell", CapturePointMenuState.BASE_SELL,
+                value -> screen.now(POINT + "bases sell " + value));
         baseChannelRow = baseNumber("capturepoints.menu.bases.channel", CapturePointMenuState.BASE_CHANNEL, "channel",
                 BaseRules.CHANNEL_MIN, BaseRules.CHANNEL_MAX);
         baseCooldownRow = baseNumber("capturepoints.menu.bases.cooldown", CapturePointMenuState.BASE_COOLDOWN, "cooldown",
@@ -197,6 +200,7 @@ final class PointForms {
         stack.add(sized(baseRespawnRow, width), x);
         stack.add(sized(baseTravelRow, width), x);
         stack.add(sized(baseShopRow, width), x);
+        stack.add(sized(baseSellRow, width), x);
         stack.add(sized(baseChannelRow, width), x);
         stack.add(sized(baseCooldownRow, width), x);
         stack.add(sized(resetAllRow, width), x, ROW / 3);

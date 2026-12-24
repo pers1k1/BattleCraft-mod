@@ -15,6 +15,7 @@ import java.util.Map;
 public final class ClientMatchMode {
     private static final int[] votes = new int[ModeId.values().length];
     private static final Map<String, Integer> scores = new HashMap<>();
+    private static final Map<String, Integer> bonuses = new HashMap<>();
     private static ModeId active = ModeId.MAIN;
     @Nullable
     private static ModeId mine;
@@ -45,8 +46,10 @@ public final class ClientMatchMode {
         capMinutes = packet.capMinutes;
         suddenEndMillis = packet.suddenEndMillis;
         scores.clear();
+        bonuses.clear();
         for (S2CMatchScorePacket.Team team : packet.teams) {
             scores.put(team.name(), team.score());
+            if (team.incomeBonus() > 0) bonuses.put(team.name(), team.incomeBonus());
         }
         scoreVersion++;
     }
@@ -54,6 +57,7 @@ public final class ClientMatchMode {
     public static void forget() {
         Arrays.fill(votes, 0);
         scores.clear();
+        bonuses.clear();
         active = ModeId.MAIN;
         mine = null;
         locked = false;
@@ -82,6 +86,10 @@ public final class ClientMatchMode {
     public static boolean sudden() { return suddenEndMillis != MatchScore.NO_SUDDEN; }
     public static long suddenEndMillis() { return suddenEndMillis; }
     public static int scoreVersion() { return scoreVersion; }
+
+    public static int incomeBonus(@Nullable String team) {
+        return team == null ? 0 : bonuses.getOrDefault(team, 0);
+    }
 
     public static int scoreOf(@Nullable String team) {
         return team == null ? 0 : scores.getOrDefault(team, 0);

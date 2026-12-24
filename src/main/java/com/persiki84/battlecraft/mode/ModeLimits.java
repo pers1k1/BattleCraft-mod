@@ -16,11 +16,20 @@ public final class ModeLimits {
     public static final int TEXT_MAX = 4096;
     // WHY: описание уходит командой, а строка команды не длиннее 256 знаков вместе с префиксом
     public static final int DESCRIPTION_MAX = 200;
+    public static final int INCOME_MAX = 10000;
+    public static final int PERCENT_MAX = 100;
+    public static final int BONUS_MAX = 500;
+    public static final int VEHICLE_LIMIT_MAX = 50;
+    public static final int NO_LIMIT = -1;
 
     private ModeLimits() {}
 
     public static int clamp(int value, int maximum) {
         return Math.max(0, Math.min(maximum, value));
+    }
+
+    public static int limit(int value) {
+        return Math.max(NO_LIMIT, Math.min(VEHICLE_LIMIT_MAX, value));
     }
 
     public static long money(long value) {

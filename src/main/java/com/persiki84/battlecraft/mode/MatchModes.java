@@ -28,6 +28,7 @@ public final class MatchModes {
     // WHY: обязан уже видеть стартовые деньги выбранного режима
     public static void matchStarting(MinecraftServer server) {
         ModeId chosen = ModeVotes.winner(server);
+        MatchEconomy.clear();
         MatchScore.begin(ModeBook.mode(chosen).copy());
         CapturePointManager.syncPoints();
         ModeVotes.clear();
@@ -44,6 +45,7 @@ public final class MatchModes {
     }
 
     public static void matchEnded(MinecraftServer server) {
+        MatchEconomy.clear();
         MatchScore.end();
         CapturePointManager.forceFinalOpen(false);
         CapturePointManager.syncPoints();

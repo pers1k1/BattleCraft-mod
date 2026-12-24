@@ -151,8 +151,12 @@ public final class CaptureRewards {
         tag.put("pendingRewards", list);
     }
 
-    public static void load(CompoundTag tag) {
+    static void clear() {
         pending.clear();
+    }
+
+    public static void load(CompoundTag tag) {
+        clear();
         ListTag list = tag.getList("pendingRewards", Tag.TAG_COMPOUND);
         for (int index = 0; index < list.size(); index++) {
             CompoundTag row = list.getCompound(index);

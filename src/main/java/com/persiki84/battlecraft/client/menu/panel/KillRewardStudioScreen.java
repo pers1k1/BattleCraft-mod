@@ -1,6 +1,7 @@
 package com.persiki84.battlecraft.client.menu.panel;
 
 import com.persiki84.battlecraft.menu.ModuleMenuStates;
+import com.persiki84.killreward.Config;
 import com.persiki84.shared.Names;
 import com.persiki84.shared.client.menu.HeadingRow;
 import com.persiki84.shared.client.menu.MenuData;
@@ -37,7 +38,7 @@ public final class KillRewardStudioScreen extends StudioScreen {
     private static final String COMMAND = "killreward ";
     private static final String NODE = "reward";
     private static final int ROW = 22;
-    private static final int MAX_AMOUNT = 64;
+    private static final int MAX_AMOUNT = Config.AMOUNT_MAX;
     private static final int ART = 110;
     private static final float TURNTABLE_HEIGHT = 70.0f;
     private static final float LINE_SCALE = 0.72f;
@@ -50,6 +51,8 @@ public final class KillRewardStudioScreen extends StudioScreen {
     private final ToggleRow enabledRow;
     private final NumberRow amountRow;
     private final ToggleRow teamRow;
+    private final NumberRow streakRow;
+    private final NumberRow bountyRow;
     private final List<StudioNav.Node> nodes = List.of(StudioNav.Node.item(NODE,
             Component.translatable("studio.kill.node"), Component.empty(), 0, false));
     private boolean adding;
@@ -81,6 +84,17 @@ public final class KillRewardStudioScreen extends StudioScreen {
         teamRow = new ToggleRow(0, 0, 10, ROW, Component.translatable("killreward.menu.team_kills"),
                 () -> state().getBoolean("rewardTeamKills"), value -> send(COMMAND + "teamkills " + value));
         teamRow.hint("studio.kill.team.hint");
+        streakRow = bountyNumber("killreward.menu.bounty_streak", "bountyStreak", "streak", Config.STREAK_MAX);
+        bountyRow = bountyNumber("killreward.menu.bounty_amount", "bountyAmount", "amount", MAX_AMOUNT);
+    }
+
+    // WHY: ноль снимает награду за голову, поэтому у нуля своя подпись, а не голое «0»
+    private NumberRow bountyNumber(String label, String key, String verb, int maximum) {
+        NumberRow row = new NumberRow(0, 0, 10, ROW, Component.translatable(label), () -> state().getInt(key),
+                value -> commitLater("bounty:" + verb, COMMAND + "bounty " + verb + " " + value), 0, maximum, 1);
+        row.floorLabel(Component.translatable("killreward.menu.bounty_off"));
+        row.hint(label + ".hint");
+        return row;
     }
 
     private static CompoundTag state() {
@@ -162,6 +176,9 @@ public final class KillRewardStudioScreen extends StudioScreen {
         if (!adding) stack.add(sized(enabledRow, width), x);
         stack.add(sized(amountRow, width), x);
         if (!adding) stack.add(sized(teamRow, width), x);
+        if (adding) return;
+        stack.add(sized(streakRow, width), x);
+        stack.add(sized(bountyRow, width), x);
     }
 
     private static <T extends AbstractWidget> T sized(T widget, int width) {

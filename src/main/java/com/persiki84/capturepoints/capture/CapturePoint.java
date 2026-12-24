@@ -11,10 +11,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +49,7 @@ public class CapturePoint {
     private boolean hiddenInside = true;
     private int markerRange = KIND_RANGE;
     private int scorePerMinute = SCORE_BY_MODE;
+    private boolean incomeByMode;
     private boolean base;
 
     private CaptureMode mode;
@@ -88,6 +87,7 @@ public class CapturePoint {
         this.passiveIncomeAmount = 0;
         this.incomeTimer = 0;
         this.incomeIntervalSeconds = 300;
+        this.incomeByMode = !(this instanceof FinalCapturePoint);
 
         this.mode = CaptureMode.DEFAULT;
         this.rewardSplit = RewardSplit.DEFAULT;
@@ -219,6 +219,9 @@ public class CapturePoint {
     public boolean isBase() { return base; }
     public void setBase(boolean value) { this.base = value; }
 
+    public boolean isIncomeByMode() { return incomeByMode; }
+    public void setIncomeByMode(boolean value) { this.incomeByMode = value && !(this instanceof FinalCapturePoint); }
+
     public int getScorePerMinute() { return scorePerMinute; }
     public void setScorePerMinute(int value) { this.scorePerMinute = Math.max(SCORE_BY_MODE, Math.min(SCORE_MAX, value)); }
     public void setShownInHud(boolean value) { this.shownInHud = value; }
@@ -271,14 +274,14 @@ public class CapturePoint {
 
         if (ownerTeam != null) tag.putString("ownerTeam", ownerTeam);
         tag.putLong("lastCaptureTime", lastCaptureTime);
-        tag.putString("rewardItem", ForgeRegistries.ITEMS.getKey(reward.getItem()).toString());
+        PointTemplates.put(tag, "reward", reward.save(new CompoundTag()));
         tag.putInt("rewardAmount", rewardAmount);
 
         if (buffEffect != null) tag.putString("buffEffect", buffEffect);
         tag.putInt("buffAmplifier", buffAmplifier);
         writeCommands(tag);
 
-        tag.putString("incomeItem", ForgeRegistries.ITEMS.getKey(incomeItem.getItem()).toString());
+        PointTemplates.put(tag, "income", incomeItem.save(new CompoundTag()));
         tag.putInt("passiveIncomeAmount", passiveIncomeAmount);
         tag.putInt("incomeInterval", incomeIntervalSeconds);
         writeTuning(tag);
@@ -324,6 +327,7 @@ public class CapturePoint {
         tag.putInt("markerRange", markerRange);
         tag.putInt("scorePerMinute", scorePerMinute);
         tag.putBoolean("base", base);
+        tag.putBoolean("incomeByMode", incomeByMode);
     }
 
     protected static void readTuning(CompoundTag tag, CapturePoint point) {
@@ -345,6 +349,9 @@ public class CapturePoint {
         point.markerRange = MarkerRange.normalize(tag.getInt("markerRange"));
         point.setScorePerMinute(tag.contains("scorePerMinute") ? tag.getInt("scorePerMinute") : SCORE_BY_MODE);
         point.base = tag.getBoolean("base") && !(point instanceof FinalCapturePoint);
+        // WHY: точка со старого сервера ключа не знает и платит своё, как было: «по режиму» включает
+        // WHY: оператор или кнопка экономики, а новая точка создаётся сразу по режиму
+        point.setIncomeByMode(tag.getBoolean("incomeByMode"));
     }
 
     private static int percentOr(CompoundTag tag, String key, int fallback) {
@@ -370,24 +377,21 @@ public class CapturePoint {
     }
 
     protected static void readBonuses(CompoundTag tag, CapturePoint point) {
-        Item rewardItem = itemOf(tag, "rewardItem");
-        if (rewardItem != null) point.reward = new ItemStack(rewardItem);
+        point.reward = template(tag, "reward", point.reward);
         point.rewardAmount = tag.getInt("rewardAmount");
 
         if (tag.contains("buffEffect")) point.buffEffect = tag.getString("buffEffect");
         if (tag.contains("buffAmplifier")) point.buffAmplifier = tag.getInt("buffAmplifier");
         readCommands(tag, point);
 
-        Item incomeStored = itemOf(tag, "incomeItem");
-        if (incomeStored != null) point.incomeItem = new ItemStack(incomeStored);
+        point.incomeItem = template(tag, "income", point.incomeItem);
         if (tag.contains("passiveIncomeAmount")) point.passiveIncomeAmount = tag.getInt("passiveIncomeAmount");
         if (tag.contains("incomeInterval")) point.incomeIntervalSeconds = tag.getInt("incomeInterval");
     }
 
-    private static Item itemOf(CompoundTag tag, String key) {
-        if (!tag.contains(key)) return null;
-
-        ResourceLocation id = ResourceLocation.tryParse(tag.getString(key));
-        return id == null ? null : ForgeRegistries.ITEMS.getValue(id);
+    private static ItemStack template(CompoundTag tag, String kind, ItemStack fallback) {
+        CompoundTag stored = PointTemplates.get(tag, kind);
+        if (stored == null) return fallback;
+        return ItemStack.of(stored);
     }
 }

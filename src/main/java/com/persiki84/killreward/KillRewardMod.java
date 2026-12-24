@@ -29,7 +29,11 @@ public class KillRewardMod {
 
     private static boolean matchActive = true;
 
+    public static int bountyStreak = 3;
+    public static int bountyAmount = 120;
+
     public static void setMatchActive(boolean active) {
+        if (matchActive != active) KillStreaks.clear();
         matchActive = active;
     }
 
@@ -72,12 +76,14 @@ public class KillRewardMod {
     @SubscribeEvent
     public void onPlayerLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         lastRewards.remove(event.getEntity().getUUID());
+        KillStreaks.end(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
         lastRewards.clear();
         RepeatKillGuard.clear();
+        KillStreaks.clear();
     }
 
     // WHY: id приходит строкой из команды и конфига, а ResourceLocation бросает на кривом вводе:

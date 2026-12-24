@@ -55,7 +55,8 @@ public final class UiCorner {
     }
 
     public static float power(float width, float height, float radius) {
-        return bandPower(band(width, height, radius));
+        float share = fit(width, height, radius);
+        return CIRCLE + (power - CIRCLE) * share;
     }
 
     public static float reach(float width, float height, float radius) {

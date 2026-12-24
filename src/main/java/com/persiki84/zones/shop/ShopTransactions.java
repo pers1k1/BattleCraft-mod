@@ -7,6 +7,8 @@ import com.persiki84.shared.economy.Wallet;
 import com.persiki84.shared.economy.WalletEntryKind;
 import com.persiki84.shared.ActionGate;
 import com.persiki84.battlecraft.bases.BaseNetwork;
+import com.persiki84.battlecraft.vehicles.VehicleClass;
+import com.persiki84.battlecraft.vehicles.VehicleQuota;
 import com.persiki84.capturepoints.capture.BaseRules;
 import com.persiki84.zones.Zone;
 import com.persiki84.zones.ZonesMod;
@@ -88,7 +90,7 @@ public final class ShopTransactions {
         }
 
         long balance = Wallet.balance(player);
-        int units = affordableUnits(entry, pool, amount, balance);
+        int units = Math.min(affordableUnits(entry, pool, amount, balance), vehicleUnits(player, entry));
         if (units <= 0) {
             deny(player, "zones.shop.error.not_enough", Wallet.amountText(entry.price() - balance));
             return;
@@ -105,6 +107,9 @@ public final class ShopTransactions {
         ShopSchedule.State window = ShopSchedule.server(entry);
         if (window == ShopSchedule.State.WAITING) return "zones.shop.error.locked";
         if (window == ShopSchedule.State.CLOSED) return "zones.shop.error.closed";
+        if (vehicleUnits(player, entry) == 0) {
+            return "zones.shop.error.vehicle_limit";
+        }
         return entry.soldOutIn(pool) ? "zones.shop.error.sold_out" : null;
     }
 
@@ -146,6 +151,16 @@ public final class ShopTransactions {
         ZonesMod.syncShopAfterPurchase(player, entry.scope());
     }
 
+    // WHY: пачкой контейнеров не купить больше, чем осталось мест в лимите техники команды
+    private static int vehicleUnits(ServerPlayer player, ShopEntry entry) {
+        int room = VehicleQuota.room(ZoneLookup.teamNameOf(player), VehicleClass.ofStack(entry.stack()));
+        return bundlesIn(room, entry.bundle());
+    }
+
+    static int bundlesIn(int room, int bundle) {
+        return room == Integer.MAX_VALUE ? room : Math.max(0, room) / Math.max(1, bundle);
+    }
+
     private static int affordableUnits(ShopEntry entry, String pool, int amount, long balance) {
         int ceiling = Math.max(1, MAX_ITEMS_PER_PURCHASE / entry.bundle());
         int wanted = Math.max(1, Math.min(amount, ceiling));
@@ -163,8 +178,14 @@ public final class ShopTransactions {
         player.sendSystemMessage(message.copy().withStyle(ChatFormatting.GREEN));
     }
 
+    // WHY: руду продают только на своей базе, домашней или точке-базе: несёшь добычу через поле, и
+    // WHY: риск живёт на дороге. Магазин в ничейной зоне продаёт, но не скупает
     public static void sell(ServerPlayer player) {
         if (!ready(player, ModuleId.SELL)) return;
+        if (BaseRules.sellAtBases() && BaseNetwork.at(player) == null) {
+            deny(player, "zones.shop.error.sell_at_base");
+            return;
+        }
 
         SellManager.SellResult result = SellManager.sellAllItems(player);
         if (result.totalItemsSold == 0) {

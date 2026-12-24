@@ -8,6 +8,7 @@ import com.persiki84.battlecraft.client.menu.browse.ServerBrowseScreen;
 import com.persiki84.battlecraft.client.menu.browse.WorldBrowseScreen;
 import com.persiki84.battlecraft.client.menu.custom.CustomizeScreen;
 import com.persiki84.shared.client.menu.studio.StudioMenu;
+import com.persiki84.shared.client.ui.UiAmbience;
 import com.persiki84.shared.client.ui.UiAnim;
 import com.persiki84.shared.client.ui.UiAssemble;
 import com.persiki84.shared.client.ui.UiBackdrop;
@@ -103,6 +104,14 @@ public class DesktopTitleScreen extends MinimalTitleScreen {
 
     // WHY: выбор мира и настройки возвращаются в тот же экземпляр экрана, а init зовёт ещё и ресайз:
     // WHY: проявление и сборка обоев взводятся только на открытии экрана
+    @Override
+    public UiAmbience.Mood ambience() {
+        if (!UiGlassStyle.polished()) return super.ambience();
+        if (spotlight.open()) return UiAmbience.Mood.WINDOW;
+        if (center.open()) return UiAmbience.Mood.CONTROL_CENTER;
+        return island.expanded() ? UiAmbience.Mood.ISLAND : super.ambience();
+    }
+
     @Override
     public void added() {
         super.added();

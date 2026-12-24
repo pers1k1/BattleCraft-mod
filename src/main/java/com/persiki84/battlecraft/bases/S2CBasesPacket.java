@@ -22,12 +22,14 @@ public final class S2CBasesPacket {
     public final boolean respawn;
     public final boolean travel;
     public final boolean shop;
+    public final boolean sellAtBases;
 
-    public S2CBasesPacket(List<Entry> bases, boolean respawn, boolean travel, boolean shop) {
+    public S2CBasesPacket(List<Entry> bases, boolean respawn, boolean travel, boolean shop, boolean sellAtBases) {
         this.bases = bases;
         this.respawn = respawn;
         this.travel = travel;
         this.shop = shop;
+        this.sellAtBases = sellAtBases;
     }
 
     public static void encode(S2CBasesPacket packet, FriendlyByteBuf buffer) {
@@ -42,6 +44,7 @@ public final class S2CBasesPacket {
         buffer.writeBoolean(packet.respawn);
         buffer.writeBoolean(packet.travel);
         buffer.writeBoolean(packet.shop);
+        buffer.writeBoolean(packet.sellAtBases);
     }
 
     public static S2CBasesPacket decode(FriendlyByteBuf buffer) {
@@ -50,7 +53,8 @@ public final class S2CBasesPacket {
         for (int index = 0; index < count; index++) {
             bases.add(new Entry(buffer.readUtf(ID_LIMIT), buffer.readComponent(), buffer.readBoolean()));
         }
-        return new S2CBasesPacket(bases, buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean());
+        return new S2CBasesPacket(bases, buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+                buffer.readBoolean());
     }
 
     public static void handle(S2CBasesPacket packet, Supplier<NetworkEvent.Context> context) {

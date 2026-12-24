@@ -30,5 +30,15 @@
   "killreward.unknown_item": "No such item: %s",
   "killreward.menu.item.hint": "Click to pick the item from your inventory or all items, with the amount",
   "killreward.menu.pick.title": "KILL REWARD",
-  "killreward.kill_rewarded_prize": "Killed %s, received %s"
+  "killreward.kill_rewarded_prize": "Killed %s, received %s",
+  "killreward.bounty.placed": "%s has a streak of %s kills. Bounty is %s",
+  "killreward.bounty.collected": "%s ended the streak of %s and earned %s",
+  "killreward.bounty_amount_set": "Bounty amount set to %s",
+  "killreward.bounty_streak_set": "Bounty streak set to %s",
+  "killreward.info_bounty": "Bounty streak %s, reward %s",
+  "killreward.menu.bounty_amount": "Bounty amount",
+  "killreward.menu.bounty_amount.hint": "Replaces the normal reward for defeating a wanted player",
+  "killreward.menu.bounty_off": "Off",
+  "killreward.menu.bounty_streak": "Bounty streak",
+  "killreward.menu.bounty_streak.hint": "Consecutive rewarded kills. Zero disables bounties"
 }

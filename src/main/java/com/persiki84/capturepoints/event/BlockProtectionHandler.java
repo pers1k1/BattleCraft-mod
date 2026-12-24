@@ -1,6 +1,8 @@
 package com.persiki84.capturepoints.event;
 
 import com.persiki84.capturepoints.CapturePointsMod;
+import com.persiki84.battlecraft.modules.ModuleId;
+import com.persiki84.battlecraft.modules.ModuleSwitches;
 import com.persiki84.capturepoints.capture.CapturePoint;
 import com.persiki84.capturepoints.capture.CapturePointManager;
 import com.persiki84.capturepoints.capture.FinalCapturePoint;
@@ -78,7 +80,7 @@ public class BlockProtectionHandler {
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!protectionEnabled || !(event.getPlayer() instanceof ServerPlayer player)) return;
+        if (!ModuleSwitches.allows(ModuleId.CAPTURE_POINTS) || !protectionEnabled || !(event.getPlayer() instanceof ServerPlayer player)) return;
 
         BlockPos pos = event.getPos();
         if (buildsFreely(player)) {
@@ -96,6 +98,7 @@ public class BlockProtectionHandler {
 
     @SubscribeEvent
     public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!ModuleSwitches.allows(ModuleId.CAPTURE_POINTS)) return;
         Entity placer = event.getEntity();
         if (!(placer instanceof ServerPlayer player) || buildsFreely(player)) return;
 
@@ -116,7 +119,7 @@ public class BlockProtectionHandler {
     // WHY: чужих вычёркиваний забыть ровно те поставленные игроками блоки, что реально разрушатся
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        if (!protectionEnabled || event.getLevel().isClientSide) return;
+        if (!ModuleSwitches.allows(ModuleId.CAPTURE_POINTS) || !protectionEnabled || event.getLevel().isClientSide) return;
 
         Level level = event.getLevel();
         List<BlockPos> affected = event.getAffectedBlocks();

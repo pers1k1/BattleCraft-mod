@@ -52,8 +52,7 @@ public final class Wallets {
     public static void save() {
         if (server == null) return;
 
-        WalletStore.write(WalletStore.pathOf(server), settings, accounts.values());
-        dirty = false;
+        dirty = !WalletStore.write(WalletStore.pathOf(server), settings, accounts.values());
         dirtyTicks = 0;
     }
 

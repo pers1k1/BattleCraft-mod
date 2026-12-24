@@ -1,5 +1,6 @@
 package com.persiki84.minimap.client;
 
+import com.persiki84.minimap.MapIdentity;
 import com.persiki84.shared.WorldFiles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
@@ -26,7 +27,6 @@ public class ClientMapStorage {
     private static final String FOLDER = "minimap_data";
     private static final String SUFFIX = ".dat";
     private static final String TEMPORARY = ".tmp";
-    private static final String SINGLEPLAYER = "singleplayer";
     private static final int CHUNK_COLORS = 256;
     private static final int SHUTDOWN_WAIT_SECONDS = 10;
 
@@ -110,21 +110,16 @@ public class ClientMapStorage {
         return mc.level == null ? null : mc.level.dimension().location().toString().replace(":", "_");
     }
 
-    // WHY: одиночные миры писались в общий каталог singleplayer, поэтому карта следующего мира
-    // WHY: ложилась поверх карты предыдущего; имя берём от папки мира
+    // WHY: старые клиентские .dat не содержат владельца. Одно и то же имя могло
+    // WHY: принадлежать и миру, и серверу, поэтому сохраняем старый каталог без автоподстановки.
     private static String saveNameOf(Minecraft mc) {
-        if (mc.getCurrentServer() != null) return safe(mc.getCurrentServer().ip);
+        if (mc.getCurrentServer() != null) return MapIdentity.directory("server", mc.getCurrentServer().ip);
 
         IntegratedServer local = mc.getSingleplayerServer();
-        if (local == null) return SINGLEPLAYER;
+        if (local == null) return null;
 
         Path world = local.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
-        return world == null ? SINGLEPLAYER : safe(world.toString());
-    }
-
-    private static String safe(String name) {
-        String cleaned = name.replaceAll("[^A-Za-z0-9_.-]", "_");
-        return cleaned.isEmpty() ? SINGLEPLAYER : cleaned;
+        return world == null ? null : MapIdentity.directory("world", world.toString());
     }
 
     // WHY: чанки лежат одной кучей без измерения, а файл выбирался по текущему: уход в Нижний мир

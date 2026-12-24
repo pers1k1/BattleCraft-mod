@@ -30,5 +30,15 @@
   "killreward.unknown_item": "Нет такого предмета: %s",
   "killreward.menu.item.hint": "Щелчок открывает выбор предмета: инвентарь или все предметы, с количеством",
   "killreward.menu.pick.title": "НАГРАДА ЗА УБИЙСТВО",
-  "killreward.kill_rewarded_prize": "Убит %s, получено %s"
+  "killreward.kill_rewarded_prize": "Убит %s, получено %s",
+  "killreward.bounty.placed": "%s совершает серию из %s убийств. Награда за голову — %s",
+  "killreward.bounty.collected": "%s прерывает серию игрока %s и получает %s",
+  "killreward.bounty_amount_set": "Награда за голову изменена на %s",
+  "killreward.bounty_streak_set": "Порог серии изменён на %s",
+  "killreward.info_bounty": "Серия для розыска — %s, награда — %s",
+  "killreward.menu.bounty_amount": "Награда за голову",
+  "killreward.menu.bounty_amount.hint": "Заменяет обычную награду за убийство игрока в розыске",
+  "killreward.menu.bounty_off": "Выкл.",
+  "killreward.menu.bounty_streak": "Убийств до розыска",
+  "killreward.menu.bounty_streak.hint": "Серия оплаченных убийств подряд. Ноль отключает розыск"
 }

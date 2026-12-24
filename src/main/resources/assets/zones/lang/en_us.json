@@ -438,5 +438,8 @@
   "zones.shop.treasury.take.account": "Credit %s to account",
   "zones.shop.treasury.take.account.hint": "In the Account mode currency from the treasury goes to your account, not to the inventory.",
   "zones.shop.treasury.credit": "To account: %s",
-  "zones.shop.treasury.note.account": "Only point income fills the treasury. Currency taken from it is credited to your account, so the inventory does not need room. The whole team sees what is taken."
+  "zones.shop.treasury.note.account": "Only point income fills the treasury. Currency taken from it is credited to your account, so the inventory does not need room. The whole team sees what is taken.",
+  "zones.shop.error.sell_at_base": "Sell goods at a friendly base",
+  "zones.shop.error.vehicle_limit": "Your team has too few vehicle slots for this bundle",
+  "zones.shop.sell.at_base.hint": "Take your goods to a shop at a friendly base"
 }

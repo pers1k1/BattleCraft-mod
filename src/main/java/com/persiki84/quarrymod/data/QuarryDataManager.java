@@ -31,12 +31,16 @@ public class QuarryDataManager {
     // WHY: файл лежал в папке установки сервера, поэтому все миры делили одни карьерные блоки:
     // WHY: в соседнем мире по тем же координатам оживали чужие неломаемые блоки
     public QuarryDataManager(MinecraftServer server) {
-        this.dataFile = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME).toFile();
+        this(server.getWorldPath(LevelResource.ROOT));
+    }
+
+    QuarryDataManager(Path world) {
+        this.dataFile = world.resolve(FILE_NAME).toFile();
         this.blockManager = new QuarryBlockManager();
     }
 
     public void saveIfDirty() {
-        if (blockManager.consumeDirty()) save();
+        if (blockManager.dirty()) save();
     }
 
     public void save() {
@@ -51,13 +55,13 @@ public class QuarryDataManager {
         compound.putLong("globalCooldownTime", blockManager.getGlobalCooldownTime());
 
         ListTag ruleList = new ListTag();
-        for (QuarryBlockRule rule : blockManager.rules()) {
+        for (QuarryBlockRule rule : blockManager.storedRules()) {
             ruleList.add(rule.toNBT());
         }
         compound.put("blockRules", ruleList);
         compound.put("pendingRegenerations", writeTimes(blockManager.getPendingRegenerations(), "target_time"));
 
-        store(compound);
+        blockManager.saved(store(compound));
     }
 
     private static ListTag writeTimes(Map<QuarryBlockKey, Long> times, String field) {
@@ -75,15 +79,17 @@ public class QuarryDataManager {
     }
 
     // WHY: запись шла прямо в целевой файл, и падение посреди неё оставляло обрубок вместо карьера
-    private void store(CompoundTag compound) {
+    private boolean store(CompoundTag compound) {
         Path target = dataFile.toPath();
         Path temporary = target.resolveSibling(FILE_NAME + ".tmp");
         try {
             NbtIo.writeCompressed(compound, temporary.toFile());
             WorldFiles.moveIntoPlace(temporary, target);
-        } catch (IOException error) {
+            return true;
+        } catch (IOException | RuntimeException error) {
             QuarryMod.LOGGER.warn("[quarry] cannot write {}: {}", FILE_NAME, error.toString());
             deleteQuietly(temporary);
+            return false;
         }
     }
 

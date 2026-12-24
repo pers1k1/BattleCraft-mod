@@ -95,6 +95,14 @@ final class ModeEdits {
         target.capMinutes(fresh.capMinutes());
         target.suddenMargin(fresh.suddenMargin());
         target.suddenMinutes(fresh.suddenMinutes());
+        target.pointIncome(fresh.pointIncome());
+        target.baseIncome(fresh.baseIncome());
+        target.catchUpGap(fresh.catchUpGap());
+        target.catchUpBonus(fresh.catchUpBonus());
+        target.catchUpFloor(fresh.catchUpFloor());
+        target.smallTeamShare(fresh.smallTeamShare());
+        target.armedLimit(fresh.armedLimit());
+        target.airLimit(fresh.airLimit());
     }
 
     // WHY: стак с тегом (стволы TACZ) не влезает в 256 знаков команды, поэтому студия называет слот,

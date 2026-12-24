@@ -87,6 +87,10 @@ public final class MatchScore {
         return version;
     }
 
+    static void touch() {
+        version++;
+    }
+
     public static CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         if (mode == null) return tag;
