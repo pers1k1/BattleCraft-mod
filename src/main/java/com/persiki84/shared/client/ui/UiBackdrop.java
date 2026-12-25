@@ -86,7 +86,7 @@ public final class UiBackdrop {
     }
 
     static void restage(boolean lifted) {
-        // The lens replaces pixels outside the card. Reserve one final capture for the complete UI.
+        // The moving card needs the complete UI beneath it even after all normal layers were used.
         int limit = lifted && UiGlassStyle.polished() ? MAX_LAYERS + 1 : MAX_LAYERS;
         if (!enabled || failed || !captured || layers >= limit) return;
 
@@ -302,12 +302,6 @@ public final class UiBackdrop {
         }
         blurred = separate ? polish : polished();
         captured = true;
-    }
-
-    static boolean sharpLayer(int source) {
-        return captured && layers > 0 && substitute == 0 && UiGlassStyle.polished() && shrink() == 1
-                && pyramid != null && (pyramid.length == 1 || UiGlassStyle.blurPolish() <= PASS_EPSILON)
-                && source == texture();
     }
 
     static int detailTexture(int source) {

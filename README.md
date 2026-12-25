@@ -4,7 +4,7 @@ BattleCraft is a consolidated Minecraft Forge 1.20.1 server-oriented modpack tha
 
 ## Technical Specifications
 
-*   **Version** — `2026.12.25hotfix` in files, `25.12.26hotfix PRE-ALPHA` on screen. This is a public test build.
+*   **Version** — `2026.12.25v3` in files, `25.12.26v3 PRE-ALPHA` on screen. This is a public test build.
 *   **Platform**: Minecraft Forge 1.20.1 (Forge 47.4.22)
 *   **Java Version**: Toolchain set to Java 17
 *   **Build System**: Gradle
@@ -1431,6 +1431,10 @@ Version 2026.10.25v3 - built; not yet checked in game.
 - **Network protocol.** battlecraft channel 8: update the server together with the clients.
 
 Version 2026.10.26 - built; not yet checked in game.
+
+## Dragged cards, 25 December 2026 (v3)
+
+In `/bc`, the lens and highlights stay inside the dragged card. Nearby text stays in place. Dragging a single card no longer adds a group selection outline or checkmark. Protocol 9 is unchanged.
 
 ## Glass, parkour and media fixes, 25 December 2026 (hotfix)
 

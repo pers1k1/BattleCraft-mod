@@ -45,8 +45,6 @@ public final class StudioNav {
     private static final long HOLD_MS = 1500L;
     private static final float GRAB_SPEED = 16.0f;
     private static final float SHIFT_SPEED = 17.0f;
-    private static final float HUSH_ALPHA = 0.5f;
-    private static final float HUSH_DROP = 2.0f;
     private static final float COUNT_WIDTH = 22.0f;
     private static final long NUDGE_MS = 3000L;
 
@@ -467,8 +465,6 @@ public final class StudioNav {
         UiRestFrame.declare(graphics, 0.0f, y - restY);
         UiRestFrame.push(graphics, x + w / 2.0f, y + ROW / 2.0f, scale, scale, 0.0f, 0.0f);
         try {
-            UiGlass.hush(graphics, x, y + HUSH_DROP * lift, w, ROW - 1.0f, UiMetrics.radius(ROW - 1.0f),
-                    HUSH_ALPHA * lift * alpha);
             UiGlass.raised(graphics, x, y, w, ROW - 1.0f, UiMetrics.radius(ROW - 1.0f), alpha, 0.7f * lift, lift);
             paintText(graphics, node, x, y, w, alpha, 1.0f);
         } finally {

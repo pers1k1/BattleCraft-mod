@@ -142,16 +142,18 @@ void main() {
     vec2 normal = steep < 1.0e-5 ? vec2(0.0, 0.0) : slope / steep;
 
     float thickness = max(1.0, PaneLens.x);
-    float lifted = polished && PaneLens.y > 1.0 && abs(PaneBend.x * PaneBend.y) > 0.0001 ? PaneLift : 0.0;
-    float reachOutside = lifted > 0.0 ? thickness : 0.0;
-    if (edge > max(skirt + feather, reachOutside)) {
-        discard;
-    }
-
     float depth = -edge;
-    float span = PaneLens.w + skirt;
-    float reveal = span <= 0.01 ? 1.0 : smoothFade((depth + skirt) / span);
-    reveal *= clamp((skirt - edge) / feather + 0.5, 0.0, 1.0);
+    float reveal;
+    if (PaneLift > 0.0) {
+        // Keep the entire antialiasing ramp inside a dragged card, including rounded corners.
+        if (depth <= 0.0) discard;
+        reveal = smoothstep(0.0, max(feather, PaneLens.w), depth);
+    } else {
+        if (edge > skirt + feather) discard;
+        float span = PaneLens.w + skirt;
+        reveal = span <= 0.01 ? 1.0 : smoothFade((depth + skirt) / span);
+        reveal *= clamp((skirt - edge) / feather + 0.5, 0.0, 1.0);
+    }
 
     vec2 offset;
 
@@ -162,16 +164,14 @@ void main() {
         float t = clamp(depth / thickness, 0.0, 1.0);
         float roll = pow(1.0 - t, max(1.0, PaneGrade.w * 0.68));
         float angle = 0.91 * mix(roll, 1.0 - smoothFade(t), 0.52);
-        // A lifted pane displaces the background on BOTH sides of its boundary.
-        // Limit the gradient so small glyphs stretch instead of folding back into a second copy.
-        if (lifted > 0.0) angle = mix(angle, 0.91, lifted);
+        // Cap the inner lens gradient so fine strokes do not fold into a second copy.
+        angle = mix(angle, 0.91, PaneLift);
         float incident = asin(angle);
         float transmitted = asin(clamp(angle / max(1.0, PaneLens.y), 0.0, 1.0));
         float bend = tan(incident - transmitted) * PaneBend.x * PaneBend.y;
-        if (lifted > 0.0) {
-            float envelope = 1.0 - smoothFade(abs(depth) / thickness);
-            float travel = 0.48 * tanh(bend / 0.78) * envelope;
-            bend = depth < 0.0 ? travel * lifted : mix(bend, travel, lifted);
+        if (PaneLift > 0.0) {
+            float travel = 0.48 * tanh(bend / 0.78) * (1.0 - smoothFade(t));
+            bend = mix(bend, travel, PaneLift);
         }
         float strength = smoothstep(1.0, 5.5, shortSide / unit);
 
@@ -192,15 +192,6 @@ void main() {
     vec2 straight = gl_FragCoord.xy / ScreenSize;
     vec2 spot = mix(straight, PaneCentre / ScreenSize, zoom);
 
-    // The full-resolution layer is captured before the card and its shadow.
-    // Replace the pixels under the moving lens. Never tint or blur the neighbouring UI.
-    if (lifted > 0.0 && reveal <= 0.0 && PaneFlow.w < 0.5) {
-        if (edge >= thickness) discard;
-        vec3 under = texture(Sampler1, warp(spot + offset)).rgb;
-        float shade = 0.105 * (1.0 - smoothFade(edge / thickness)) * (1.0 - 0.45 * normal.y);
-        fragColor = vec4(under * (1.0 - shade * lifted), vertexColor.a * ColorModulator.a);
-        return;
-    }
     float spread = PaneGrade.x * 20.0;
     vec3 glass = backdrop(warp(spot + offset)).rgb;
     // The flat interior has a single sample position shared by all three channels.
@@ -243,11 +234,6 @@ void main() {
     blended = mix(blended, sheenTint, clamp(sheen, 0.0, 1.0));
 
     float shown = reveal * vertexColor.a * ColorModulator.a;
-    if (lifted > 0.0) {
-        vec3 under = texture(Sampler1, warp(spot + offset)).rgb;
-        blended = mix(under, blended, reveal);
-        shown = vertexColor.a * ColorModulator.a;
-    }
     if (PaneFlow.w > 0.5) {
         fragColor = vec4(probeColor(PaneFlow.w, max(0.0, depth), thickness,
                 length(offset * ScreenSize), reveal, shown, warp(straight)), 1.0);

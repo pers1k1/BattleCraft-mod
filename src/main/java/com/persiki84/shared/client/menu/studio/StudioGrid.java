@@ -73,8 +73,6 @@ public final class StudioGrid {
     private static final float LAND_MS = 340.0f;
     private static final float DEPART_MS = 260.0f;
     private static final float DEPART_SCALE = 0.35f;
-    private static final float HUSH_ALPHA = 0.55f;
-    private static final float HUSH_DROP = 3.0f;
     private static final float GRAB_SPEED = 16.0f;
     private static final float LIFT_DEPTH = 50.0f;
     private static final float OVER_ICON = 200.0f;
@@ -575,7 +573,8 @@ public final class StudioGrid {
         graphics.pose().translate(0.0f, 0.0f, LIFT_DEPTH);
         try {
             if (departure.group() > 1) paintStack(graphics, x, y, departure.group(), fade);
-            paintTile(graphics, departure.tile(), -1, x, y, CARRY_ALPHA * fade, 1.0f - travel, 1.0f, (1.0f - travel) * fade);
+            paintTile(graphics, departure.tile(), -1, x, y, CARRY_ALPHA * fade, 1.0f - travel,
+                    departure.group() > 1 ? fade : 0.0f, (1.0f - travel) * fade);
         } finally {
             UiRestFrame.pop(graphics);
         }
@@ -654,11 +653,9 @@ public final class StudioGrid {
         grabY *= keep;
         float half = tileSize / 2.0f;
         paintRaised(graphics, tile, carriedFrom, carryX - half + grabX, carryY - half + grabY, lift,
-                CARRY_ALPHA, 1.0f, groupCount > 1);
+                CARRY_ALPHA, marked.get(carriedFrom) ? 1.0f : 0.0f, groupCount > 1);
     }
 
-    // WHY: подъём читается тенью, которая растёт и уходит вниз вместе с ростом плитки: без неё плитка
-    // WHY: просто увеличивалась и не отрывалась от сетки
     private void paintRaised(GuiGraphics graphics, StudioTile tile, int index, float x, float y, float lift,
                              float alpha, float mark, boolean stacked) {
         float scale = 1.0f + (CARRY_LIFT - 1.0f) * lift;
@@ -666,7 +663,6 @@ public final class StudioGrid {
         UiRestFrame.push(graphics, x + half, y + half, scale, scale, 0.0f, 0.0f);
         graphics.pose().translate(0.0f, 0.0f, LIFT_DEPTH);
         try {
-            UiGlass.hush(graphics, x, y + HUSH_DROP * unit * lift, tileSize, tileSize, RADIUS * unit, HUSH_ALPHA * lift);
             if (stacked) paintStack(graphics, x, y, groupCount, lift);
             paintTile(graphics, tile, index, x, y, alpha + (1.0f - alpha) * lift, lift, mark, lift);
             if (stacked) paintCount(graphics, x, y, lift);
@@ -738,22 +734,24 @@ public final class StudioGrid {
         graphics.pose().translate(0.0f, 0.0f, OVER_ICON);
     }
 
-    private void paintCover(GuiGraphics graphics, StudioTile tile, float x, float y, float mark) {
+    private void paintCover(GuiGraphics graphics, StudioTile tile, float x, float y, float mark, boolean lifted) {
         if (!tile.faded() && mark <= 0.01f) return;
         overIcon(graphics);
         try {
             if (tile.faded()) UiRender.panel(graphics, x, y, tileSize, tileSize, RADIUS * unit, FADED_SCRIM);
-            paintMark(graphics, x, y, mark);
+            paintMark(graphics, x, y, mark, lifted);
         } finally {
             graphics.pose().popPose();
         }
     }
 
-    private void paintMark(GuiGraphics graphics, float x, float y, float mark) {
+    private void paintMark(GuiGraphics graphics, float x, float y, float mark, boolean lifted) {
         if (mark <= 0.01f) return;
-        float radius = RADIUS * unit;
-        UiRender.panel(graphics, x, y, tileSize, tileSize, radius, UiTheme.alpha(UiAccent.color(), 0.1f * mark));
-        UiRender.rim(graphics, x, y, tileSize, tileSize, radius, 1.5f, UiTheme.alpha(UiAccent.color(), 0.9f * mark));
+        if (!lifted) {
+            float radius = RADIUS * unit;
+            UiRender.panel(graphics, x, y, tileSize, tileSize, radius, UiTheme.alpha(UiAccent.color(), 0.1f * mark));
+            UiRender.rim(graphics, x, y, tileSize, tileSize, radius, 1.5f, UiTheme.alpha(UiAccent.color(), 0.9f * mark));
+        }
         float pop = UiAnim.easeOutBack(mark);
         float cx = x + tileSize - CHECK_INSET * unit;
         float cy = y + CHECK_INSET * unit;
@@ -766,15 +764,19 @@ public final class StudioGrid {
         float taken = index >= 0 && index == chosen ? choice.get() : 0.0f;
         float radius = RADIUS * unit;
         UiGlass.raised(graphics, x, y, tileSize, tileSize, radius, appear, 0.35f * taken + focus * 0.5f, travel);
-        if (taken > 0.01f) {
-            UiRender.rim(graphics, x, y, tileSize, tileSize, radius, 1.2f, UiTheme.alpha(UiAccent.color(), 0.75f * taken));
+        // Selection strokes straddle the outline. In flight only the glass lights its inner edge.
+        boolean lifted = travel > 0.0f;
+        if (!lifted) {
+            if (taken > 0.01f) {
+                UiRender.rim(graphics, x, y, tileSize, tileSize, radius, 1.2f, UiTheme.alpha(UiAccent.color(), 0.75f * taken));
+            }
+            paintBorn(graphics, index, x, y);
         }
-        paintBorn(graphics, index, x, y);
         paintIcon(graphics, tile.icon(), x + tileSize / 2.0f - 8.0f * ICON_SCALE * unit, y + ICON_TOP * unit);
         paintCorners(graphics, tile, keyAt(index), x, y);
         paintName(graphics, tile, x, y);
         paintPlate(graphics, tile, keyAt(index), x, y, Math.max(taken, focus));
-        paintCover(graphics, tile, x, y, mark);
+        paintCover(graphics, tile, x, y, mark, lifted);
     }
 
     private void paintBorn(GuiGraphics graphics, int index, float x, float y) {

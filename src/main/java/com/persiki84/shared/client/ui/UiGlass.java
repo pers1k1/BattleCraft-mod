@@ -67,7 +67,7 @@ public final class UiGlass {
 
         UiCover.add(graphics.pose().last().pose(), x, y, width, height);
         if (!pane(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius, alpha, lift, tint, travel)) {
-            boolean previous = UiRender.dissolving(true);
+            boolean previous = UiRender.dissolving(travel <= 0.0f);
             try {
                 if (UiQuality.blurring()) {
                     UiBackdrop.refract(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius,

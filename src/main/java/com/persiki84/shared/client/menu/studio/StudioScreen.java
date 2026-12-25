@@ -810,7 +810,6 @@ public abstract class StudioScreen extends GlassScreen {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0f, 0.0f, 200.0f);
         try {
-            UiGlass.hush(graphics, x, y + 2.0f * lift, size, size, PICK_RADIUS, 0.5f * lift);
             UiGlass.raised(graphics, x, y, size, size, PICK_RADIUS, 0.92f + 0.08f * lift, 0.6f * lift, lift);
             graphics.pose().translate((float) pointerX - 8.0f * CARRIED_SCALE, (float) pointerY - 8.0f * CARRIED_SCALE, 0.0f);
             graphics.pose().scale(CARRIED_SCALE, CARRIED_SCALE, 1.0f);

@@ -54,10 +54,8 @@ public final class UiPane {
         if (paneShader == null || texture == 0 || width <= 0.0f || height <= 0.0f) return;
 
         float pixels = UiRender.pixelsPerUnit(graphics);
-        float field = lifted > 0.0f && UiBackdrop.sharpLayer(texture) ? UiAnim.clamp01(lifted) : 0.0f;
-        float margin = flare() + EDGE_SLACK;
-        if (field > 0.0f) margin += Math.min(UiGlassStyle.band(), Math.min(width, height) * BAND_SHARE);
-        paneShader.safeGetUniform("PaneLift").set(field);
+        float margin = lifted > 0.0f ? 0.0f : flare() + EDGE_SLACK;
+        paneShader.safeGetUniform("PaneLift").set(UiAnim.clamp01(lifted));
         bind(pixels, width, height, radius, top, bottom);
         centre(graphics, x + width / 2.0f, y + height / 2.0f);
         carry();
