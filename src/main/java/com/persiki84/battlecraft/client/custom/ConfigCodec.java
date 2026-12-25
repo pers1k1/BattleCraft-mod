@@ -53,19 +53,25 @@ final class ConfigCodec {
     }
 
     private static void applyGlass(JsonObject body) {
-        CustomPreset chosen = CustomPreset.byId(JsonRead.text(body, PRESET));
-        Customization.restorePreset(chosen == null ? CustomPreset.DEW : chosen);
-        Customization.restoreMode(UiQuality.Mode.byId(JsonRead.text(body, MODE)));
-
-        Boolean liquid = JsonRead.flag(body, LIQUID);
-        Customization.restoreLiquid(liquid == null ? Customization.preset().liquid() : liquid);
-        Boolean themed = JsonRead.flag(body, FOLLOWS_THEME);
-        Customization.restoreGlassTheme(themed != null && themed);
-        Customization.restoreGlassValues(tuning(body));
+        GlassProfile profile = glassProfile(body);
+        Customization.restorePreset(profile.base());
+        Customization.restoreMode(profile.mode());
+        Customization.restoreLiquid(profile.liquid());
+        Customization.restoreGlassTheme(profile.followsTheme());
+        Customization.restoreGlassValues(profile.tuning());
     }
 
-    private static Map<GlassKey, Float> tuning(JsonObject body) {
-        Map<GlassKey, Float> tuned = presetTuning();
+    static GlassProfile glassProfile(JsonObject body) {
+        CustomPreset chosen = CustomPreset.byId(JsonRead.text(body, PRESET));
+        CustomPreset base = chosen == null ? CustomPreset.DEW : chosen;
+        UiQuality.Mode mode = UiQuality.Mode.byId(JsonRead.text(body, MODE));
+        Boolean liquid = JsonRead.flag(body, LIQUID);
+        return new GlassProfile(base, mode == null ? base.mode() : mode, liquid == null ? base.liquid() : liquid,
+                Boolean.TRUE.equals(JsonRead.flag(body, FOLLOWS_THEME)), tuning(body, base));
+    }
+
+    private static Map<GlassKey, Float> tuning(JsonObject body, CustomPreset preset) {
+        Map<GlassKey, Float> tuned = presetTuning(preset);
         JsonObject values = JsonRead.object(body, VALUES);
         if (values == null) return tuned;
 
@@ -86,9 +92,9 @@ final class ConfigCodec {
         return origin != null && Math.abs(origin - stored) < EPSILON;
     }
 
-    private static Map<GlassKey, Float> presetTuning() {
+    private static Map<GlassKey, Float> presetTuning(CustomPreset preset) {
         Map<GlassKey, Float> tuned = new EnumMap<>(GlassKey.class);
-        for (Map.Entry<GlassKey, Float> entry : Customization.preset().tuning().entrySet()) {
+        for (Map.Entry<GlassKey, Float> entry : preset.tuning().entrySet()) {
             tuned.put(entry.getKey(), entry.getKey().clamp(entry.getValue()));
         }
         return tuned;
@@ -174,7 +180,7 @@ final class ConfigCodec {
         body.addProperty(LIQUID, Customization.liquid());
         body.addProperty(FOLLOWS_THEME, Customization.glassFollowsTheme());
         writeGlass(JsonRead.open(body, VALUES), Customization.glassValues());
-        writeGlass(JsonRead.open(body, BASE), presetTuning());
+        writeGlass(JsonRead.open(body, BASE), presetTuning(Customization.preset()));
     }
 
     // WHY: обходятся знакомые ключи, а не keySet цели: ручки чужой версии мода лежат там же

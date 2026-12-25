@@ -46,10 +46,18 @@ public final class UiPane {
 
     public static void draw(GuiGraphics graphics, float x, float y, float width, float height,
                             float radius, float alpha, int top, int bottom, int texture) {
+        draw(graphics, x, y, width, height, radius, alpha, top, bottom, texture, 0.0f);
+    }
+
+    static void draw(GuiGraphics graphics, float x, float y, float width, float height, float radius,
+                     float alpha, int top, int bottom, int texture, float lifted) {
         if (paneShader == null || texture == 0 || width <= 0.0f || height <= 0.0f) return;
 
         float pixels = UiRender.pixelsPerUnit(graphics);
+        float field = lifted > 0.0f && UiBackdrop.sharpLayer(texture) ? UiAnim.clamp01(lifted) : 0.0f;
         float margin = flare() + EDGE_SLACK;
+        if (field > 0.0f) margin += Math.min(UiGlassStyle.band(), Math.min(width, height) * BAND_SHARE);
+        paneShader.safeGetUniform("PaneLift").set(field);
         bind(pixels, width, height, radius, top, bottom);
         centre(graphics, x + width / 2.0f, y + height / 2.0f);
         carry();

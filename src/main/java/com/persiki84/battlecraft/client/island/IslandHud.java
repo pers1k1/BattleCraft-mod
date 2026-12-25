@@ -761,6 +761,7 @@ public final class IslandHud {
 
         long now = System.currentTimeMillis();
         sing(lyrics.line(track, now));
+        lyrics.syncScroll(title);
         widened = lyrics.widen(UiFrame.delta());
         stampTiming(Math.max(0L, IslandClock.elapsedMs(track, now) / 1000L),
                 Math.max(0L, track.durationMs() / 1000L));

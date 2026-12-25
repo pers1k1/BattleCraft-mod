@@ -27,7 +27,7 @@ final class DesktopIslandText {
 
     private final Face shown = new Face();
     private final IslandLyrics lyrics = new IslandLyrics();
-    private boolean measuredEngaged;
+    private int measuredRevision;
     private final UiMorphText elapsed = new UiMorphText();
     private final UiMorphText remaining = new UiMorphText();
     private MediaTrack described = MediaTrack.NONE;
@@ -52,7 +52,8 @@ final class DesktopIslandText {
         }
         shown.sing(lyrics.line(track, System.currentTimeMillis()), visible);
         shown.widened = lyrics.widen(delta);
-        if (lyrics.engaged() != measuredEngaged) measuredPixels = -1.0f;
+        lyrics.syncScroll(shown.title);
+        if (lyrics.revision() != measuredRevision) measuredPixels = -1.0f;
         return swapping;
     }
 
@@ -94,7 +95,7 @@ final class DesktopIslandText {
         if (language != measuredLanguage && described.blind()) shown.relabel(NO_CONTROL.getString());
         measuredPixels = pixels;
         measuredLanguage = language;
-        measuredEngaged = lyrics.engaged();
+        measuredRevision = lyrics.revision();
         shown.measure(graphics, font, lyrics);
         timeSlot = UiRender.measureToned(graphics, font, TIME_SAMPLE, TIME_SCALE);
     }

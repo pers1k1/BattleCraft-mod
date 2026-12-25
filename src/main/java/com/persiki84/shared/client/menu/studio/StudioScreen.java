@@ -671,7 +671,8 @@ public abstract class StudioScreen extends GlassScreen {
         renderInspectorArea(graphics, mouseX, mouseY);
         inspector.glide();
         canvas.glide();
-        renderWidgets(graphics, mouseX, mouseY, partialTick);
+        boolean dragging = carryingNode || carryingPick || carryingTile;
+        renderWidgets(graphics, dragging ? -1 : mouseX, dragging ? -1 : mouseY, partialTick);
         inspector.renderHints(graphics, inspectorLeft() + inspectorWidth() / 2.0f);
         renderCanvasOverlay(graphics, mouseX, mouseY);
         coverContent(graphics);
@@ -795,7 +796,7 @@ public abstract class StudioScreen extends GlassScreen {
         boolean tiles = gridCanvas() && grid.lifting();
         if (!picking && !tiles && !nav.lifting()) return;
 
-        UiGlass.layer(graphics);
+        UiGlass.liftedLayer(graphics);
         nav.renderLifted(graphics);
         if (tiles) grid.renderLifted(graphics, tiles());
         if (picking) renderCarriedPick(graphics);
@@ -810,7 +811,7 @@ public abstract class StudioScreen extends GlassScreen {
         graphics.pose().translate(0.0f, 0.0f, 200.0f);
         try {
             UiGlass.hush(graphics, x, y + 2.0f * lift, size, size, PICK_RADIUS, 0.5f * lift);
-            UiGlass.panel(graphics, x, y, size, size, PICK_RADIUS, 0.92f, 0.6f * lift);
+            UiGlass.raised(graphics, x, y, size, size, PICK_RADIUS, 0.92f + 0.08f * lift, 0.6f * lift, lift);
             graphics.pose().translate((float) pointerX - 8.0f * CARRIED_SCALE, (float) pointerY - 8.0f * CARRIED_SCALE, 0.0f);
             graphics.pose().scale(CARRIED_SCALE, CARRIED_SCALE, 1.0f);
             graphics.renderItem(pressPick.stack(), 0, 0);

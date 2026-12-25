@@ -4,7 +4,7 @@ BattleCraft is a consolidated Minecraft Forge 1.20.1 server-oriented modpack tha
 
 ## Technical Specifications
 
-*   **Version** — `2026.12.25` in files, `25.12.26 PRE-ALPHA` on screen. This is a public test build.
+*   **Version** — `2026.12.25hotfix` in files, `25.12.26hotfix PRE-ALPHA` on screen. This is a public test build.
 *   **Platform**: Minecraft Forge 1.20.1 (Forge 47.4.22)
 *   **Java Version**: Toolchain set to Java 17
 *   **Build System**: Gradle
@@ -1432,6 +1432,15 @@ Version 2026.10.25v3 - built; not yet checked in game.
 
 Version 2026.10.26 - built; not yet checked in game.
 
+## Glass, parkour and media fixes, 25 December 2026 (hotfix)
+
+- In `/bc`, every navigation row keeps its background as the highlight moves. A lifted tile bends the text and icons on both sides of its rim in Liquid dimmed and the two clear presets. The underlying buttons keep their positions.
+- Gallery thumbnails and the large preview now use separate textures. They read the same glass settings as the applied preset, including saved overrides. A HUD-only preset keeps the current glass.
+- With the parkour weapon rule enabled, hanging from a ledge or bar keeps the weapon holstered for the entire hold. The server checks TaCZ and SuperbWarfare firing while the player's hands are busy.
+- The island follows short lyric lines more closely and resets text scrolling after seeking. Small timing corrections no longer move the highlight backwards.
+
+BattleCraft still uses protocol 9. Update the server and clients for both sides of the parkour fix. The modpacks and world are unchanged.
+
 ## Liquid Glass on the HUD, 25 December 2026
 
 - Compact panels show a stronger bend around the score, island and notifications. The coordinate label uses the map beneath it.
@@ -1448,8 +1457,9 @@ The previous release introduced BattleCraft protocol 9, persistent vehicle quota
 
 The launcher installs the jar from this repository automatically: `battlecraft_mod_version.txt`
 in [pers1k1/vrsns](https://github.com/pers1k1/vrsns) names the version, and the launcher pulls
-`battlecraft-<version>-all.jar` from the matching `v<version>` release here. Release tags follow
-`yyyy.MM.dd` with leading zeroes, and `mod_version` in `gradle.properties` has to be that same string
+`battlecraft-<version>-all.jar` from the matching `v<version>` release here. Release tags use
+`vyyyy.MM.dd` with leading zeroes. Same-day updates append `hotfix`, then `v3`, `v4` and so on.
+The `mod_version` in `gradle.properties` must match the part after the leading `v`
 character for character - the jar is named from it, and any difference leaves the launcher with a
 download that does not exist. The pre-alpha marking lives in the in-game version line, the release
 title and the changelog, never in the version itself.

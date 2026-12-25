@@ -49,14 +49,14 @@ public final class ResourcesTest {
         for (int i = 0; i < samplers.size(); i++) {
             assertEquals("Sampler" + i, samplers.get(i).getAsJsonObject().get("name").getAsString());
         }
+        var required = new java.util.HashSet<>(List.of("PaneDetail", "PaneLift"));
         for (var entry : spec.getAsJsonArray("uniforms")) {
             var uniform = entry.getAsJsonObject();
-            if (!"PaneDetail".equals(uniform.get("name").getAsString())) continue;
+            if (!required.remove(uniform.get("name").getAsString())) continue;
             assertEquals("float", uniform.get("type").getAsString());
             assertEquals(0.0f, uniform.getAsJsonArray("values").get(0).getAsFloat(), 0.0f);
-            return;
         }
-        fail("Missing PaneDetail");
+        assertTrue("Missing uniforms " + required, required.isEmpty());
     }
 
     @Test

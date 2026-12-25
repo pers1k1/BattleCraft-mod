@@ -82,7 +82,13 @@ public final class UiBackdrop {
 
     // WHY: снимок один на кадр, поэтому стекло поверх стекла преломляло бы кадр без нижней панели
     public static void restage() {
-        if (!enabled || failed || !captured || layers >= MAX_LAYERS) return;
+        restage(false);
+    }
+
+    static void restage(boolean lifted) {
+        // The lens replaces pixels outside the card. Reserve one final capture for the complete UI.
+        int limit = lifted && UiGlassStyle.polished() ? MAX_LAYERS + 1 : MAX_LAYERS;
+        if (!enabled || failed || !captured || layers >= limit) return;
 
         substitute = 0;
         layers++;
@@ -296,6 +302,12 @@ public final class UiBackdrop {
         }
         blurred = separate ? polish : polished();
         captured = true;
+    }
+
+    static boolean sharpLayer(int source) {
+        return captured && layers > 0 && substitute == 0 && UiGlassStyle.polished() && shrink() == 1
+                && pyramid != null && (pyramid.length == 1 || UiGlassStyle.blurPolish() <= PASS_EPSILON)
+                && source == texture();
     }
 
     static int detailTexture(int source) {

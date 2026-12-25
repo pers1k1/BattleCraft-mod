@@ -62,12 +62,31 @@ public final class UiPalette {
     }
 
     // WHY: выбранная альфа обязана доходить до цвета, но заводская разница плотности между слоями сохраняется
-    public static void glass(int top, int bottom) {
+    public record GlassColors(int top, int bottom, int topLit, int bottomLit) {}
+
+    private static GlassColors preview;
+
+    public static void preview(GlassColors colors) {
+        preview = colors;
+    }
+
+    public static GlassColors glassColors(int top, int bottom) {
         float share = share(UiTheme.GLASS_TOP, top);
-        glassTop.aim(scaledAlpha(UiTheme.GLASS_TOP, top, share));
-        glassBottom.aim(scaledAlpha(UiTheme.GLASS_BOTTOM, bottom, share));
-        glassTopLit.aim(scaledAlpha(UiTheme.GLASS_TOP_LIT, UiTheme.lighten(top, 0.22f), share));
-        glassBottomLit.aim(scaledAlpha(UiTheme.GLASS_BOTTOM_LIT, UiTheme.lighten(bottom, 0.18f), share));
+        return new GlassColors(scaledAlpha(UiTheme.GLASS_TOP, top, share),
+                scaledAlpha(UiTheme.GLASS_BOTTOM, bottom, share),
+                scaledAlpha(UiTheme.GLASS_TOP_LIT, UiTheme.lighten(top, 0.22f), share),
+                scaledAlpha(UiTheme.GLASS_BOTTOM_LIT, UiTheme.lighten(bottom, 0.18f), share));
+    }
+
+    public static void glass(int top, int bottom) {
+        glass(glassColors(top, bottom));
+    }
+
+    public static void glass(GlassColors colors) {
+        glassTop.aim(colors.top());
+        glassBottom.aim(colors.bottom());
+        glassTopLit.aim(colors.topLit());
+        glassBottomLit.aim(colors.bottomLit());
     }
 
     public static void well(int top, int bottom) {
@@ -103,19 +122,19 @@ public final class UiPalette {
     }
 
     public static int glassTop() {
-        return glassTop.get();
+        return preview == null ? glassTop.get() : preview.top();
     }
 
     public static int glassBottom() {
-        return glassBottom.get();
+        return preview == null ? glassBottom.get() : preview.bottom();
     }
 
     public static int glassTopLit() {
-        return glassTopLit.get();
+        return preview == null ? glassTopLit.get() : preview.topLit();
     }
 
     public static int glassBottomLit() {
-        return glassBottomLit.get();
+        return preview == null ? glassBottomLit.get() : preview.bottomLit();
     }
 
     public static int wellTop() {

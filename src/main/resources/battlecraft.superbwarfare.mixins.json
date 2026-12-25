@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "battlecraft.refmap.json",
   "mixins": [
-    "VehicleDestroyMixin"
+    "VehicleDestroyMixin",
+    "ParkourShootMixin"
   ],
   "client": [
     "ThermalImagingMixin"

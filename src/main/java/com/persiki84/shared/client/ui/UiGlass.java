@@ -46,6 +46,16 @@ public final class UiGlass {
 
     public static void deep(GuiGraphics graphics, float x, float y, float width, float height, float radius,
                             float refraction, float alpha, float lift, int tint) {
+        deep(graphics, x, y, width, height, radius, refraction, alpha, lift, tint, 0.0f);
+    }
+
+    public static void raised(GuiGraphics graphics, float x, float y, float width, float height, float radius,
+                              float alpha, float lift, float travel) {
+        deep(graphics, x, y, width, height, radius, alpha, alpha, lift, 0, travel);
+    }
+
+    private static void deep(GuiGraphics graphics, float x, float y, float width, float height, float radius,
+                             float refraction, float alpha, float lift, int tint, float travel) {
         if (width <= 0.0f || height <= 0.0f || refraction <= 0.004f) return;
 
         float border = borderFor(width, height);
@@ -56,11 +66,13 @@ public final class UiGlass {
         float insetRadius = Math.max(0.0f, radius - border);
 
         UiCover.add(graphics.pose().last().pose(), x, y, width, height);
-        if (!pane(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius, alpha, lift, tint)) {
+        if (!pane(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius, alpha, lift, tint, travel)) {
             boolean previous = UiRender.dissolving(true);
             try {
-                UiBackdrop.refract(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius,
-                        refraction * UiGlassStyle.surfaceAlpha());
+                if (UiQuality.blurring()) {
+                    UiBackdrop.refract(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius,
+                            refraction * UiGlassStyle.surfaceAlpha());
+                }
                 body(graphics, insetX, insetY, insetWidth, insetHeight, insetRadius, alpha, lift, tint);
             } finally {
                 UiRender.dissolving(previous);
@@ -73,6 +85,11 @@ public final class UiGlass {
         UiBackdrop.restage();
     }
 
+    public static void liftedLayer(GuiGraphics graphics) {
+        graphics.flush();
+        UiBackdrop.restage(true);
+    }
+
     // WHY: всплывающее стекло читает снимок, снятый до всего, что легло после него, и нижняя стеклянная
     // WHY: панель выпадала из преломления. Пересъёмка стоит пирамиду, поэтому она идёт, только когда
     // WHY: под будущей панелью с прошлого снимка действительно легло стекло
@@ -82,12 +99,12 @@ public final class UiGlass {
     }
 
     private static boolean pane(GuiGraphics graphics, float x, float y, float width, float height,
-                                float radius, float alpha, float lift, int tint) {
+                                float radius, float alpha, float lift, int tint, float travel) {
         if (!UiGlassStyle.liquid() || !UiPane.ready()) return false;
         if (!UiQuality.refracting() || !UiBackdrop.active()) return false;
 
         UiPane.draw(graphics, x, y, width, height, radius, alpha * UiGlassStyle.surfaceAlpha(),
-                bodyTop(lift, tint), bodyBottom(lift, tint), UiBackdrop.texture());
+                bodyTop(lift, tint), bodyBottom(lift, tint), UiBackdrop.texture(), travel);
         return true;
     }
 
@@ -180,7 +197,7 @@ public final class UiGlass {
             top = UiTheme.mix(top, UiTheme.withAlpha(tint, (top >>> 24) / 255.0f), weight);
             bottom = UiTheme.mix(bottom, UiTheme.withAlpha(tint, (bottom >>> 24) / 255.0f), weight * 0.7f);
         }
-        float density = UiBackdrop.active() ? UiGlassStyle.density() : 1.0f;
+        float density = UiQuality.blurring() && UiBackdrop.active() ? UiGlassStyle.density() : 1.0f;
         float body = alpha * density * UiGlassStyle.surfaceAlpha();
         UiRender.panelShaded(graphics, x, y, width, height, radius,
                 UiTheme.alpha(top, body), UiTheme.alpha(bottom, body));

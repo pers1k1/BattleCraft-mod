@@ -109,11 +109,15 @@ public final class Customization {
     private static void applyGlassTheme() {
         if (!glassFollowsTheme || colors.containsKey(PaletteKey.GLASS)) return;
 
-        int themed = LauncherTheme.accent();
-        if (themed == 0) return;
+        if (LauncherTheme.accent() != 0) UiPalette.glass(previewGlass(true));
+    }
 
+    public static UiPalette.GlassColors previewGlass(boolean follow) {
+        int themed = follow ? LauncherTheme.accent() : 0;
+        if (themed == 0) return new UiPalette.GlassColors(UiTheme.GLASS_TOP, UiTheme.GLASS_BOTTOM,
+                UiTheme.GLASS_TOP_LIT, UiTheme.GLASS_BOTTOM_LIT);
         int top = UiTheme.mix(UiTheme.GLASS_TOP, UiTheme.withAlpha(themed, 1.0f), GLASS_TINT);
-        UiPalette.glass(UiTheme.withAlpha(top, opacity(UiTheme.GLASS_TOP)),
+        return UiPalette.glassColors(UiTheme.withAlpha(top, opacity(UiTheme.GLASS_TOP)),
                 UiTheme.mix(top, UiTheme.BLACK, GLASS_FALL));
     }
 

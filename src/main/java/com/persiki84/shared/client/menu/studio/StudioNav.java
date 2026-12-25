@@ -73,7 +73,7 @@ public final class StudioNav {
     }
 
     private final Map<String, Smooth> hover = new HashMap<>();
-    private final Smooth pill = new Smooth(0.0f, PILL_SPEED);
+    private final Map<String, Smooth> selection = new HashMap<>();
     private final Smooth glide = new Smooth(0.0f, GLIDE_SPEED);
     private final Smooth mark = new Smooth(0.0f, MARK_SPEED);
     private final Smooth markShown = new Smooth(0.0f, MARK_SPEED);
@@ -88,7 +88,6 @@ public final class StudioNav {
     private List<Node> shown = List.of();
     private long shownAt = System.currentTimeMillis();
     private String hovered;
-    private boolean pillPlaced;
     private float left;
     private float top;
     private float width;
@@ -289,7 +288,6 @@ public final class StudioNav {
         trackRows();
         UiRender.clip(graphics, left, top, width, height);
         try {
-            paintPill(graphics, selected);
             paintRows(graphics, selected, mouseX, mouseY);
             paintMarker(graphics);
             graphics.flush();
@@ -320,26 +318,6 @@ public final class StudioNav {
     public void renderLifted(GuiGraphics graphics) {
         if (settling != null) paintSettling(graphics);
         if (carried != null) paintCarried(graphics);
-    }
-
-    // WHY: плашка едет к месту строки в списке, а не на экране: прокрутка сдвигает экранное место
-    // WHY: скачком, строки доезжают своим ходом, и плашка уезжала вместе с прокруткой, а потом
-    // WHY: возвращалась к строке
-    private void paintPill(GuiGraphics graphics, String selected) {
-        int index = selected == null ? -1 : indexOf(selected);
-        if (index < 0) {
-            pillPlaced = false;
-            return;
-        }
-        float targetY = index * ROW;
-        if (!pillPlaced) pill.snap(targetY);
-        pillPlaced = true;
-        float y = top + UiMetrics.PAD + pill.to(targetY, UiFrame.delta()) - scroll * ROW + glide.get();
-        float x = rowLeft(shown.get(index));
-        float w = left + width - UiMetrics.GAP - x;
-        UiGlass.panel(graphics, x, y + 1.0f, w, ROW - 2.0f, UiMetrics.radius(ROW - 2.0f), 1.0f, 0.55f);
-        UiRender.rim(graphics, x, y + 1.0f, w, ROW - 2.0f, UiMetrics.radius(ROW - 2.0f), 1.1f,
-                UiTheme.alpha(UiAccent.color(), 0.8f));
     }
 
     private void paintRows(GuiGraphics graphics, String selected, int mouseX, int mouseY) {
@@ -401,17 +379,25 @@ public final class StudioNav {
         float x = rowLeft(node) + slide;
         float w = left + width - UiMetrics.GAP - x;
         boolean target = node.key().equals(dropKey) || drop == Drop.INTO && this.target == node;
-        if (!chosen) UiGlass.panel(graphics, x, y + 1.0f, w, ROW - 2.0f, UiMetrics.radius(ROW - 2.0f),
-                0.55f * appear, focus * 0.3f);
+        // Each row keeps its own glass while the highlight transfers between rows.
+        float active = selection.computeIfAbsent(node.key(), key -> new Smooth(PILL_SPEED))
+                .to(chosen ? 1.0f : 0.0f, UiFrame.delta());
+        float radius = UiMetrics.radius(ROW - 2.0f);
+        UiGlass.panel(graphics, x, y + 1.0f, w, ROW - 2.0f, radius,
+                (0.55f + 0.45f * active) * appear, 0.55f * active + 0.3f * focus * (1.0f - active));
+        if (!target && active > 0.004f) {
+            UiRender.rim(graphics, x, y + 1.0f, w, ROW - 2.0f, radius, 1.1f,
+                    UiTheme.alpha(UiAccent.color(), 0.8f * active * appear));
+        }
         if (target) UiRender.rim(graphics, x, y + 1.0f, w, ROW - 2.0f, UiMetrics.radius(ROW - 2.0f), 1.3f,
                 UiTheme.alpha(UiAccent.color(), UiAnim.pulse(700.0f, 0.5f, 1.0f)));
         if (node.depth() > 0) UiRender.rect(graphics, x - INDENT / 2.0f - 1.0f, y + 2.0f, GUIDE_WIDTH, ROW - 4.0f,
                 UiTheme.alpha(UiAccent.textFaint(), 0.5f * appear));
-        paintText(graphics, node, x, y, w, appear, chosen || focus > 0.5f);
+        paintText(graphics, node, x, y, w, appear, Math.max(active, focus));
     }
 
-    private void paintText(GuiGraphics graphics, Node node, float x, float y, float w, float appear, boolean lit) {
-        int tone = lit ? UiAccent.text() : UiAccent.textDim();
+    private void paintText(GuiGraphics graphics, Node node, float x, float y, float w, float appear, float light) {
+        int tone = UiTheme.mix(UiAccent.textDim(), UiAccent.text(), light);
         Count count = countOf(node);
         float countWidth = count.text.isEmpty() ? 0.0f : COUNT_WIDTH;
         UiRender.textTrackedBox(graphics, font(), node.label(), x + UiMetrics.PAD, y, ROW,
@@ -483,8 +469,8 @@ public final class StudioNav {
         try {
             UiGlass.hush(graphics, x, y + HUSH_DROP * lift, w, ROW - 1.0f, UiMetrics.radius(ROW - 1.0f),
                     HUSH_ALPHA * lift * alpha);
-            UiGlass.panel(graphics, x, y, w, ROW - 1.0f, UiMetrics.radius(ROW - 1.0f), alpha, 0.7f * lift);
-            paintText(graphics, node, x, y, w, alpha, true);
+            UiGlass.raised(graphics, x, y, w, ROW - 1.0f, UiMetrics.radius(ROW - 1.0f), alpha, 0.7f * lift, lift);
+            paintText(graphics, node, x, y, w, alpha, 1.0f);
         } finally {
             UiRestFrame.pop(graphics);
             UiRestFrame.retract();

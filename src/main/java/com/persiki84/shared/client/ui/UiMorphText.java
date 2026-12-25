@@ -505,6 +505,10 @@ public final class UiMorphText {
         return index >= 0 && index < leavingGlow.length ? leavingGlow[index] : 0.0f;
     }
 
+    public void resetFollow() {
+        followFresh = true;
+    }
+
     public float follow(GuiGraphics graphics, Font font, float textScale, float slot, UiSweep lit) {
         mode(0.0f, 0.0f);
         freshStops(graphics, font, textScale);
@@ -514,7 +518,9 @@ public final class UiMorphText {
             followed = target;
             return target;
         }
-        followed += (target - followed) * (1.0f - (float) Math.exp(-FOLLOW_RATE * lastDelta));
+        float distance = Math.min(1.0f, Math.abs(target - followed) / Math.max(1.0f, slot));
+        float rate = FOLLOW_RATE * (1.0f + 1.8f * distance);
+        followed += (target - followed) * (1.0f - (float) Math.exp(-rate * lastDelta));
         return followed;
     }
 

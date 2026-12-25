@@ -12,6 +12,8 @@ import com.persiki84.battlecraft.client.goggles.GogglesClient;
 import com.persiki84.battlecraft.client.LauncherTheme;
 import com.persiki84.battlecraft.client.combat.CrawlPenalty;
 import com.persiki84.battlecraft.client.combat.ParkourRules;
+import com.persiki84.battlecraft.client.combat.ParkourHands;
+import com.persiki84.battlecraft.parcool.ParkourFire;
 import com.persiki84.battlecraft.client.custom.Customization;
 import com.persiki84.battlecraft.client.hud.AmmoHud;
 import com.persiki84.battlecraft.client.hud.GogglesHud;
@@ -94,6 +96,8 @@ public class BattleCraftMod {
         ProjectileChunkLoader.register();
         MenuNetwork.register();
         event.enqueueWork(BattleCraftMod::registerMenuStates);
+        event.enqueueWork(() -> ParkourFire.listen(player ->
+                player instanceof net.minecraft.server.level.ServerPlayer server && ParkourFire.blocked(server)));
         LOGGER.info("BattleCraft Core Mod initialized!");
     }
 
@@ -153,6 +157,8 @@ public class BattleCraftMod {
             MinecraftForge.EVENT_BUS.register(new ClientEventHandler());
             MinecraftForge.EVENT_BUS.register(new KeyInputHandler());
             ParkourRules.listen();
+            event.enqueueWork(() -> ParkourFire.listen(player ->
+                    player instanceof net.minecraft.client.player.LocalPlayer && ParkourHands.blocksFire(player)));
             CrawlPenalty.listen();
             event.enqueueWork(ClientModEvents::registerScreens);
             ScreenDim.painter((graphics, width, height) ->

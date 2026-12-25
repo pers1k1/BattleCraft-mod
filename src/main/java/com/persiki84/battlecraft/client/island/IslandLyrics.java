@@ -5,6 +5,8 @@ import com.persiki84.battlecraft.client.lyrics.LyricLine;
 import com.persiki84.battlecraft.client.lyrics.Lyrics;
 import com.persiki84.battlecraft.client.lyrics.LyricsService;
 import com.persiki84.battlecraft.client.media.MediaTrack;
+import com.persiki84.battlecraft.client.media.MediaWatch;
+import com.persiki84.shared.client.ui.UiMorphText;
 import com.persiki84.shared.client.ui.UiRender;
 import com.persiki84.shared.client.ui.UiSweep;
 import net.minecraft.client.gui.Font;
@@ -18,14 +20,15 @@ import java.util.Arrays;
 // WHY: остров рабочего стола держат каждый свою строку, а текст песни у них общий (LyricsService)
 public final class IslandLyrics {
     private static final long LINGER_MS = 1500L;
-    private static final long LEAD_MS = 300L;
-    private static final long FINISH_MARGIN_MS = 40L;
     private static final float WIDEN_RATE = 6.0f;
     private static final long REST_MS = 4000L;
-    private static final float MORPH_SHARE = 0.3f;
-    private static final float MORPH_MIN_SECONDS = 0.14f;
-    private static final float MORPH_MAX_SECONDS = 0.6f;
+    private static final float MORPH_SHARE = 0.22f;
+    private static final float MORPH_MIN_SECONDS = 0.075f;
+    private static final float MORPH_MAX_SECONDS = 0.36f;
 
+    private final LyricTimeline timeline = new LyricTimeline();
+    private boolean resetFollow;
+    private int revision;
     private final LineSweep sweep = new LineSweep();
     private final float[] measuredScales = {Float.NaN, Float.NaN, Float.NaN};
     private final float[] widths = new float[3];
@@ -42,6 +45,7 @@ public final class IslandLyrics {
         Lyrics fresh = HudConfig.islandLyrics() && track.present() ? LyricsService.lyrics(track) : Lyrics.NONE;
         if (fresh != lyrics) {
             lyrics = fresh;
+            revision++;
             shown = null;
         }
         sung = current(track, now);
@@ -54,24 +58,26 @@ public final class IslandLyrics {
             return null;
         }
 
-        long at = track.elapsedMs(now) - Math.round(HudConfig.islandLyricsOffset() * 1000.0f);
-        int index = lyrics.lineAt(at + LEAD_MS);
+        long at = timeline.time(track, now, MediaWatch.stalled()) - Math.round(HudConfig.islandLyricsOffset() * 1000.0f);
+        int index = LyricTimeline.lineAt(lyrics, at);
         inSong = index >= 0 && !(index + 1 >= lyrics.lines().size() && resting(index, at));
         if (index < 0 || resting(index, at)) return null;
         LyricLine line = lyrics.lines().get(index);
+        resetFollow = timeline.jumped() || line != shown || sung == null;
         if (line != shown) {
             shown = line;
-            sweep.load(line, finishBy(index));
+            sweep.load(line, LyricTimeline.finishBy(lyrics, index));
         }
         sweep.time(at);
         return line;
     }
 
-    // WHY: строка выбирается на LEAD_MS раньше своего начала, а подсветка идёт по настоящему времени:
-    // WHY: смена строки длится доли секунды, и без упреждения первые слова пелись над ещё приходящей строкой
-    private long finishBy(int index) {
-        if (index + 1 >= lyrics.lines().size()) return Long.MAX_VALUE;
-        return lyrics.lines().get(index + 1).startMs() - LEAD_MS - FINISH_MARGIN_MS;
+    public int revision() {
+        return revision;
+    }
+
+    public void syncScroll(UiMorphText title) {
+        if (sung != null && resetFollow) title.resetFollow();
     }
 
     private boolean resting(int index, long at) {

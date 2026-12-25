@@ -54,6 +54,10 @@ final class PresetDesk {
 
     void reload() {
         PresetLibrary.refresh();
+        rebuildCards();
+    }
+
+    private void rebuildCards() {
         List<PresetCard> built = new ArrayList<>();
         for (CustomPreset preset : CustomPreset.values()) {
             built.add(PresetCard.of(preset));
@@ -135,9 +139,8 @@ final class PresetDesk {
     void renderArt(GuiGraphics graphics, Font font, float left, float top, float width, float appear) {
         PresetCard card = chosen();
         if (card == null) return;
-        int texture = thumbs.texture(graphics, card, width, GLYPH_HEIGHT);
+        int texture = thumbs.inspector(graphics, card, width, GLYPH_HEIGHT);
         if (texture > 0) UiRender.frame(graphics, texture, left, top, width, GLYPH_HEIGHT, appear);
-        else PresetGlyph.paint(graphics, card, left, top, width, GLYPH_HEIGHT, appear);
         float center = left + width / 2.0f;
         UiRender.textTrackedFit(graphics, font, card.name(), center, top + GLYPH_HEIGHT + 4.0f, 14.0f, width,
                 NAME_SCALE, 0.0f, UiTheme.alpha(UiAccent.text(), appear), false);
@@ -197,12 +200,13 @@ final class PresetDesk {
             Customization.preset(card.builtin());
             Customization.save();
         }
-        version++;
+        rebuildCards();
         kit.host().refresh();
     }
 
     void resetAll() {
         TabResets.done(kit, Customization::resetAll);
+        rebuildCards();
         select(PresetCard.of(Customization.preset()).key());
     }
 

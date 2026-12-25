@@ -1,5 +1,6 @@
 package com.persiki84.battlecraft.client.combat;
 
+import com.persiki84.battlecraft.parcool.ParkourActions;
 import com.persiki84.battlecraft.BattleCraftMod;
 import com.persiki84.battlecraft.client.ClientGameRules;
 import com.persiki84.battlecraft.rules.GameRule;
@@ -50,7 +51,7 @@ public final class SprintStamina {
         int share = GunHold.armed(player)
                 ? ClientGameRules.stamina().armedSprintDashPercent()
                 : ClientGameRules.stamina().sprintDashPercent();
-        float taken = ParkourState.doing(player, ParkourRules.FAST_RUN) ? dashCost : 0.0f;
+        float taken = ParkourActions.running(player) ? dashCost : 0.0f;
         return Math.max(0.0f, dashCost * share / PERCENT - taken);
     }
 

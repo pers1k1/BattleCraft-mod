@@ -575,7 +575,7 @@ public final class StudioGrid {
         graphics.pose().translate(0.0f, 0.0f, LIFT_DEPTH);
         try {
             if (departure.group() > 1) paintStack(graphics, x, y, departure.group(), fade);
-            paintTile(graphics, departure.tile(), -1, x, y, CARRY_ALPHA * fade, 1.0f - travel, 1.0f);
+            paintTile(graphics, departure.tile(), -1, x, y, CARRY_ALPHA * fade, 1.0f - travel, 1.0f, (1.0f - travel) * fade);
         } finally {
             UiRestFrame.pop(graphics);
         }
@@ -632,7 +632,7 @@ public final class StudioGrid {
         float lift = (1.0f - appear) * APPEAR_LIFT * unit - focus * wholeRise(graphics);
         UiRestFrame.shift(graphics, x - restX, y - restY + lift);
         try {
-            paintTile(graphics, tile, index, restX, restY, appear * (1.0f - gathered), focus, mark);
+            paintTile(graphics, tile, index, restX, restY, appear * (1.0f - gathered), focus, mark, 0.0f);
         } finally {
             UiRestFrame.pop(graphics);
         }
@@ -668,7 +668,7 @@ public final class StudioGrid {
         try {
             UiGlass.hush(graphics, x, y + HUSH_DROP * unit * lift, tileSize, tileSize, RADIUS * unit, HUSH_ALPHA * lift);
             if (stacked) paintStack(graphics, x, y, groupCount, lift);
-            paintTile(graphics, tile, index, x, y, alpha, lift, mark);
+            paintTile(graphics, tile, index, x, y, alpha + (1.0f - alpha) * lift, lift, mark, lift);
             if (stacked) paintCount(graphics, x, y, lift);
         } finally {
             UiRestFrame.pop(graphics);
@@ -762,10 +762,10 @@ public final class StudioGrid {
     }
 
     private void paintTile(GuiGraphics graphics, StudioTile tile, int index, float x, float y, float appear, float focus,
-                           float mark) {
+                           float mark, float travel) {
         float taken = index >= 0 && index == chosen ? choice.get() : 0.0f;
         float radius = RADIUS * unit;
-        UiGlass.panel(graphics, x, y, tileSize, tileSize, radius, appear, 0.35f * taken + focus * 0.5f);
+        UiGlass.raised(graphics, x, y, tileSize, tileSize, radius, appear, 0.35f * taken + focus * 0.5f, travel);
         if (taken > 0.01f) {
             UiRender.rim(graphics, x, y, tileSize, tileSize, radius, 1.2f, UiTheme.alpha(UiAccent.color(), 0.75f * taken));
         }

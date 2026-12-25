@@ -120,9 +120,10 @@ final class LineSweep implements UiSweep {
         }
         if (latest <= finishBy || latest <= lineStart) return;
 
-        double factor = Math.max(0.05, (finishBy - lineStart) / (double) (latest - lineStart));
+        long available = Math.max(1L, finishBy - lineStart);
+        double factor = available / (double) (latest - lineStart);
         for (int index = 0; index < starts.length; index++) {
-            ramps[index] = Math.max(RAMP_FLOOR_MS, Math.round(ramps[index] * factor));
+            ramps[index] = Math.min(available, Math.max(RAMP_FLOOR_MS, Math.round(ramps[index] * factor)));
             long scaled = scaled(starts[index], lineStart, factor);
             starts[index] = Math.max(lineStart, Math.min(scaled, finishBy - ramps[index]));
             groupStart[index] = scaled(groupStart[index], lineStart, factor);
@@ -169,7 +170,7 @@ final class LineSweep implements UiSweep {
     @Override
     public float lit(int index) {
         if (index < 0 || index >= starts.length) return 1.0f;
-        return Math.max(0.0f, Math.min(1.0f, (at - starts[index]) / (float) ramps[index]));
+        return smooth((at - starts[index]) / (float) Math.max(1L, ramps[index]));
     }
 
     // WHY: место голоса это дробный индекс буквы между началами соседних окон: оно течёт ровно и не
