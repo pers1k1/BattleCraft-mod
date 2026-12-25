@@ -132,14 +132,14 @@ public class SliderRow extends MenuRow {
 
         fill.take(older.fill);
         settled = older.settled;
+        dragging = older.dragging;
         readout = older.readout;
     }
 
     @Override
     public void onClick(double mouseX, double mouseY) {
-        super.onClick(mouseX, mouseY);
         if (mouseX < trackLeft() - KNOB || mouseX > trackLeft() + trackWidth() + KNOB) return;
-
+        super.onClick(mouseX, mouseY);
         dragging = true;
         UiSound.press();
         seek(mouseX);

@@ -1,6 +1,8 @@
 #version 150
 
 uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+uniform float PaneDetail;
 
 uniform vec4 ColorModulator;
 uniform vec2 ScreenSize;
@@ -131,7 +133,9 @@ void main() {
     bool polished = PaneBend.z > 0.5;
     float unit = max(0.5, PaneBend.w);
     float skirt = max(0.0, PaneEdge.x * chaosAt(localPoint, PaneEdge.y, PaneEdge.z));
-    vec2 slope = vec2(dot(gradient, dFdx(localPoint)), dot(gradient, dFdy(localPoint)));
+    vec2 axisX = dFdx(localPoint);
+    vec2 axisY = dFdy(localPoint);
+    vec2 slope = vec2(dot(gradient, axisX), dot(gradient, axisY));
     float feather = max(1.05, 1.14 * (abs(slope.x) + abs(slope.y)));
     float steep = length(slope);
     vec2 normal = steep < 1.0e-5 ? vec2(0.0, 0.0) : slope / steep;
@@ -151,15 +155,24 @@ void main() {
     float shortSide = min(halfSize.x, halfSize.y);
     float zoom = PaneLens.z * smoothFade(max(0.0, depth) / max(1.0, halfSize.x));
     if (polished) {
-        // A rounded shoulder with finite slope avoids the grazing-angle spike at the silhouette.
+        // WHY: ширина полосы уже ограничена высотой. Повторное ослабление съедало линзу на тонких плашках.
         float t = clamp(depth / thickness, 0.0, 1.0);
-        float angle = pow(1.0 - t, max(1.0, PaneGrade.w * 0.68)) * 0.92;
+        float roll = pow(1.0 - t, max(1.0, PaneGrade.w * 0.68));
+        float angle = 0.91 * mix(roll, 1.0 - smoothFade(t), 0.52);
         float incident = asin(angle);
         float transmitted = asin(clamp(angle / max(1.0, PaneLens.y), 0.0, 1.0));
         float bend = tan(incident - transmitted) * PaneBend.x * PaneBend.y;
-        float strength = mix(0.34, 1.0, smoothstep(5.0, 18.0, shortSide / unit));
-        float arc = smoothstep(0.0, 0.6, PaneShape.z / max(thickness, 1.0));
-        offset = normal * (bend * strength * arc * thickness) / ScreenSize;
+        float strength = smoothstep(1.0, 5.5, shortSide / unit);
+
+        // WHY: нормаль маски скачет по диагонали за центром малого угла. У линзы плечо шире полосы.
+        float reach = min(shortSide, max(PaneShape.z, 1.6 * thickness));
+        vec2 shoulder = sign(localPoint) * max(abs(localPoint) - halfSize + reach, vec2(0.0));
+        vec2 direction = vec2(dot(shoulder, axisX), dot(shoulder, axisY));
+        direction /= max(length(direction), 0.0001);
+        vec2 radial = localPoint / max(halfSize, vec2(1.0));
+        vec2 curve = vec2(dot(radial, axisX), dot(radial, axisY));
+        vec2 tangent = curve - direction * dot(direction, curve);
+        offset = (direction + 0.34 * tangent) * (bend * strength * thickness) / ScreenSize;
         zoom = PaneLens.z * strength * smoothFade(depth / max(1.0, shortSide));
     } else {
         float carry = bendAt(max(0.0, depth), thickness, PaneLens.y, PaneGrade.w);
@@ -176,6 +189,11 @@ void main() {
         glass.b = backdrop(warp(spot + offset * (1.0 - (BLUE_INDEX - 1.0) * spread))).b;
     }
 
+    // WHY: кромка вбирает детали исходной сцены, но середина за текстом остаётся матовой.
+    if (PaneDetail > 0.0 && depth < thickness) {
+        float detail = 1.0 - smoothstep(0.10, 0.95, depth / thickness);
+        glass = mix(glass, texture(Sampler1, warp(spot + offset)).rgb, 0.64 * detail);
+    }
     float grey = dot(glass, LUMA);
     glass = clamp(mix(vec3(grey), glass, PaneGrade.y) * PaneGrade.z, 0.0, 1.0);
 
@@ -193,10 +211,10 @@ void main() {
         float line = 1.0 - smoothstep(rim - 0.5 * feather, rim + 0.5 * feather, inside);
         float falloff = exp(-inside / max(1.0, thickness * 0.44));
         float grazing = pow(abs(reflection), 3.0);
-        float light = 0.32 + grazing * (reflection > 0.0 ? 1.04 : 0.68);
+        float light = 0.34 + grazing * (reflection > 0.0 ? 1.18 : 0.78);
         sheen = PaneFlow.z * light * (line + 0.30 * falloff) + sheen * 0.18;
         // A shaded inner lip and luminance-dependent veil hold contrast over bright scenery.
-        blended *= 1.0 - 0.13 * falloff * (1.0 - line) - 0.16 * smoothstep(0.48, 0.95, grey);
+        blended *= 1.0 - 0.19 * falloff * (1.0 - line) - 0.24 * smoothstep(0.46, 0.92, grey);
         blended += vec3(0.013, 0.016, 0.021) * (1.0 - rise);
         float noise = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         blended += (noise - 0.5) / 255.0;

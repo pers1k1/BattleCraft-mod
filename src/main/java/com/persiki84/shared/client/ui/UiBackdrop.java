@@ -285,12 +285,23 @@ public final class UiBackdrop {
             sweep(pyramid[level - 1], pyramid[level], UiBlur.shrinking(),
                     Math.min(MAX_DOWN_REACH, UiGlassStyle.blurDown()));
         }
+        // WHY: последний подъём можно писать в свободную цель полировки. Так сохраняется исходный
+        // WHY: снимок кромки, без второй копии экрана или выделения ещё одной текстуры.
+        boolean separate = UiGlassStyle.polished() && pyramid.length > 1
+                && UiGlassStyle.blurPolish() <= PASS_EPSILON;
         for (int level = pyramid.length - 1; level > 0; level--) {
-            sweep(pyramid[level], pyramid[level - 1], UiBlur.growing(),
+            TextureTarget target = separate && level == 1 ? polish : pyramid[level - 1];
+            sweep(pyramid[level], target, UiBlur.growing(),
                     Math.min(MAX_UP_REACH, UiGlassStyle.blurUp()));
         }
-        blurred = polished();
+        blurred = separate ? polish : polished();
         captured = true;
+    }
+
+    static int detailTexture(int source) {
+        if (!captured || !UiGlassStyle.polished() || substitute != 0 || blurred != polish
+                || polish == null || source != polish.getColorTextureId()) return source;
+        return pyramid[0].getColorTextureId();
     }
 
     private static TextureTarget polished() {

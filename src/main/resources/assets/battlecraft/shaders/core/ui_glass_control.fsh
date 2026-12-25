@@ -63,13 +63,14 @@ float profile(vec2 spoke, float power, out vec2 normal) {
 vec4 control(vec2 p, vec2 track, float px) {
     bool toggle = State.x < 0.5;
     float t = clamp(State.y, 0.0, 1.0);
-    float pressure = smoothstep(0.0, 1.0, State.z);
+    float pressure = clamp(State.z, 0.0, 1.0);
     float focus = State.w;
     float height = toggle ? track.y : 5.3;
     float rest = toggle ? height * 0.84 : height * 0.88;
     float radius = mix(rest, height * (toggle ? 1.40 : 1.33), pressure) + 0.17 * focus;
-    float hw = radius * mix(1.46, toggle ? 1.52 : 1.59, pressure);
-    float travel = toggle ? max(track.x - rest * 1.46 - 0.94, 0.0) : track.x;
+    float aspect = toggle ? 1.54 : 1.46;
+    float hw = radius * mix(aspect, toggle ? 1.42 : 1.59, pressure);
+    float travel = toggle ? max(track.x - rest * aspect - 0.94, 0.0) : track.x;
     vec2 q = p - vec2(mix(-travel, travel, t), 0.0);
     vec2 halfKnob = vec2(hw, radius);
     vec2 spoke = vec2(q.x - clamp(q.x, radius - hw, hw - radius), q.y);
@@ -80,7 +81,9 @@ vec4 control(vec2 p, vec2 track, float px) {
     float face = coverage(d, aa);
     float shoulder = smoothstep(0.15, 1.0, clamp(1.0 + d / radius, 0.0, 1.0));
     float shadow = capsule(q - vec2(0.0, 0.85), halfKnob, radius);
-    vec4 result = vec4(0.0, 0.0, 0.0, exp(-max(0.0, shadow) / 1.5) * (0.34 + 0.12 * pressure));
+    float drop = exp(-max(0.0, shadow) / (1.35 + 0.86 * pressure));
+    float contact = exp(-abs(d) / max(px, 0.51));
+    vec4 result = vec4(0.0, 0.0, 0.0, drop * 0.31 + contact * (0.09 + 0.10 * pressure));
 
     // Sample the actual local rail shape through the glass. It bends away at the lip.
     float lip = smoothstep(0.50, 1.0, shoulder);
@@ -106,18 +109,20 @@ vec4 control(vec2 p, vec2 track, float px) {
     rail *= 1.0 - 0.12 * exp(-abs(edge) / max(0.25, px)) - 0.04 * pressure * face;
     result = over(result, rail, mask);
     float shoulderShade = exp(-abs(d + 1.5 * px) / max(px * 1.3, 0.6));
-    result = over(result, vec3(0.015), face * pressure * (0.06 + 0.26 * shoulderShade));
+    float lipShade = 0.20 + 0.16 * max(0.0, -n.y);
+    result = over(result, vec3(0.015), face * pressure * (0.035 + lipShade * shoulderShade));
     if (toggle && lens < 1.0) pressure *= lens;
-    float weight = smoothstep(0.0, 1.0, pressure);
-    vec3 frost = mix(vec3(0.995), vec3(0.71, 0.74, 0.78), weight);
-    float inner = 1.0 - smoothstep(0.0, 0.95, pressure);
+    vec3 frost = mix(vec3(0.995), vec3(0.80, 0.82, 0.85), pressure);
+    float inner = 1.0 - pressure;
     result = over(result, frost, face * (0.075 + 0.925 * inner));
     // The compressed reflection changes colour with the rail behind the lens.
     float caustic = exp(-abs(d + 0.55) / (0.42 + 0.42 * px));
     vec3 bounce = toggle ? mix(neutral, Tint.rgb, amount) : mix(neutral, rail, 0.45);
     result = over(result, bounce, caustic * pressure * face * (toggle ? 0.78 : 0.28));
     float key = dot(n, vec2(-0.49, -0.87172));
-    float specular = 0.075 + 0.64 * pow(abs(key), 5.0);
+    float specular = 0.085 + 0.60 * pow(abs(key), 5.0);
+    float reflection = pow(max(0.0, key), 3.0) * shoulder;
+    result = over(result, vec3(0.86, 0.94, 1.0), face * pressure * 0.13 * reflection);
     float rim = coverage(abs(d + 0.39 * px) - 0.46 * px, px);
     result = over(result, mix(vec3(1.0), bounce, toggle ? 0.58 : 0.25), rim * specular * (0.25 + pressure * 0.75));
     return result;

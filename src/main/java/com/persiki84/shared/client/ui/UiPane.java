@@ -53,7 +53,15 @@ public final class UiPane {
         bind(pixels, width, height, radius, top, bottom);
         centre(graphics, x + width / 2.0f, y + height / 2.0f);
         carry();
-        quad(graphics.pose().last().pose(), x, y, width, height, margin, pixels, alpha, texture);
+        int detail = UiBackdrop.detailTexture(texture);
+        int previous = RenderSystem.getShaderTexture(1);
+        paneShader.safeGetUniform("PaneDetail").set(detail != texture ? 1.0f : 0.0f);
+        RenderSystem.setShaderTexture(1, detail);
+        try {
+            quad(graphics.pose().last().pose(), x, y, width, height, margin, pixels, alpha, texture);
+        } finally {
+            RenderSystem.setShaderTexture(1, previous);
+        }
     }
 
     // WHY: центр панели раньше восстанавливался из gl_FragCoord и локальных координат, что верно только

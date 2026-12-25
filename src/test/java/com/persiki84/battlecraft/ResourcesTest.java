@@ -42,6 +42,24 @@ public final class ResourcesTest {
     }
 
     @Test
+    public void paneKeepsSeparateSceneAndRimSamplers() throws IOException {
+        var spec = resource("battlecraft/shaders/core/ui_pane");
+        var samplers = spec.getAsJsonArray("samplers");
+        assertEquals(2, samplers.size());
+        for (int i = 0; i < samplers.size(); i++) {
+            assertEquals("Sampler" + i, samplers.get(i).getAsJsonObject().get("name").getAsString());
+        }
+        for (var entry : spec.getAsJsonArray("uniforms")) {
+            var uniform = entry.getAsJsonObject();
+            if (!"PaneDetail".equals(uniform.get("name").getAsString())) continue;
+            assertEquals("float", uniform.get("type").getAsString());
+            assertEquals(0.0f, uniform.getAsJsonArray("values").get(0).getAsFloat(), 0.0f);
+            return;
+        }
+        fail("Missing PaneDetail");
+    }
+
+    @Test
     public void glassCoverageSurvivesIntermediateBuffers() throws IOException {
         for (String name : List.of("ui_pane", "ui_glass_control")) {
             JsonObject blend = resource("battlecraft/shaders/core/" + name).getAsJsonObject("blend");

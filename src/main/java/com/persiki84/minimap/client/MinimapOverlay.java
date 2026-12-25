@@ -20,6 +20,10 @@ import com.persiki84.shared.client.ui.UiTicker;
 import com.persiki84.shared.client.ui.UiScale;
 import com.persiki84.shared.client.ui.UiAccent;
 import com.persiki84.shared.client.ui.UiClip;
+import com.persiki84.shared.client.ui.UiBackdrop;
+import com.persiki84.shared.client.ui.UiGlassStyle;
+import com.persiki84.shared.client.ui.UiPane;
+import com.persiki84.shared.client.ui.UiStage;
 import com.persiki84.shared.client.ui.UiTheme;
 import com.persiki84.battlecraft.client.ClientModules;
 import com.persiki84.battlecraft.modules.ModuleId;
@@ -101,7 +105,8 @@ public class MinimapOverlay {
 
         UiRender.panel(guiGraphics, x, y, size, size, radius, FIELD_COLOR);
 
-        if (UiClip.begin(guiGraphics)) {
+        boolean clipped = UiClip.begin(guiGraphics);
+        if (clipped) {
             try {
                 renderInside(guiGraphics, mc, partialTick, x, y, size, mapX, mapZ);
             } finally {
@@ -111,20 +116,29 @@ public class MinimapOverlay {
             renderDepthClipped(guiGraphics, mc, partialTick, x, y, size, radius, scale, mapX, mapZ);
         }
 
-        coordsLabel(guiGraphics, mc, Mth.floor(mapX), Mth.floor(mapZ), x + size / 2.0f, y + size - 9.0f);
+        coordsLabel(guiGraphics, mc, Mth.floor(mapX), Mth.floor(mapZ), x + size / 2.0f, y + size - 9.0f,
+                clipped ? UiStage.windowTexture() : 0);
     }
 
     // WHY: координаты под картой меняются цифрами, как таймер острова: на ходу уходят только
     // WHY: сменившиеся разряды, а плашка держит удерживаемую ширину и не дрожит на каждом блоке.
     // WHY: X и Z едут одним тикером, упакованные в одно число, поэтому строка собирается только на смене
     private static void coordsLabel(GuiGraphics guiGraphics, Minecraft mc, int blockX, int blockZ, float centerX,
-                                    float y) {
+                                    float y, int mapTexture) {
         coords.set((long) blockX << 32 | blockZ & COORD_MASK, COORDS);
         float scale = UiRender.crisp(guiGraphics, LABEL_SCALE);
         float height = PLATE_HEIGHT * scale + PLATE_PAD_Y * 2.0f;
         float plateY = y - PLATE_PAD_Y;
         float width = coords.steadyWidth(guiGraphics, mc.font, scale) + PLATE_PAD_X * 2.0f;
-        UiRender.panel(guiGraphics, centerX - width / 2.0f, plateY, width, height, height / 2.0f, PLATE_COLOR);
+        float left = centerX - width / 2.0f;
+        boolean glass = mapTexture != 0 && UiGlassStyle.polished() && UiBackdrop.active() && UiPane.ready();
+        if (glass) {
+            // WHY: кромка координат должна преломлять карту под ней. Общий снимок HUD содержит только мир.
+            UiPane.draw(guiGraphics, left, plateY, width, height, height / 2.0f, 1.0f,
+                    PLATE_COLOR, FIELD_COLOR, mapTexture);
+        }
+        UiRender.panel(guiGraphics, left, plateY, width, height, height / 2.0f,
+                glass ? 0x580C0C12 : PLATE_COLOR);
         coords.draw(guiGraphics, mc.font, centerX, UiRender.centerY(plateY, height, scale), scale, PLATE_TEXT);
     }
 

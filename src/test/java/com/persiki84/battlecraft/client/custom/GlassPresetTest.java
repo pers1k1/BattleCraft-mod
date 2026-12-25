@@ -13,6 +13,8 @@ public final class GlassPresetTest {
     public void clearProfilesShareLensAndKeepBlurOff() {
         var base = CustomPreset.DEW_DIM.tuning();
         assertTrue(CustomPreset.DEW_DIM.polished());
+        assertTrue(base.get(GlassKey.BLUR_LEVELS) > 1.0f);
+        assertEquals(0.0f, base.get(GlassKey.BLUR_POLISH), 0.0f);
         for (var preset : List.of(CustomPreset.CLEAR, CustomPreset.CLEAR_DIM)) {
             var values = preset.tuning();
             assertTrue(preset.polished());

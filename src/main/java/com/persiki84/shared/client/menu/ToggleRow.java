@@ -3,6 +3,7 @@ package com.persiki84.shared.client.menu;
 import com.persiki84.shared.client.ui.Smooth;
 import com.persiki84.shared.client.ui.UiAccent;
 import com.persiki84.shared.client.ui.UiFrame;
+import com.persiki84.shared.client.ui.UiAnim;
 import com.persiki84.shared.client.ui.UiGlass;
 import com.persiki84.shared.client.ui.UiGlassControl;
 import com.persiki84.shared.client.ui.UiGlassStyle;
@@ -52,9 +53,8 @@ public class ToggleRow extends MenuRow {
 
     private void renderTrack(GuiGraphics graphics, float trackX, float trackY, float shift, float focus) {
         if (UiGlassControl.active()) {
-            float pulse = Math.max(pressure(), 4.0f * shift * (1.0f - shift));
             UiGlassControl.toggle(graphics, trackX, trackY, TRACK_WIDTH, TRACK_HEIGHT, shift,
-                    pulse, focus, valueTint(0xFF30D158), valueAlpha());
+                    pressure(), focus, valueTint(0xFF30D158), valueAlpha());
             return;
         }
         boolean switching = UiGlassStyle.switching(true);
@@ -95,10 +95,13 @@ public class ToggleRow extends MenuRow {
         float phase = swap.advance(label, UiFrame.delta());
         Component leaving = swap.outgoing();
         float y = UiRender.centerY(getY(), height, LABEL_SCALE);
+        boolean glass = UiGlassControl.active() && leaving != null;
         if (leaving != null) {
-            paintState(graphics, leaving, rightX, y, -phase * UiSwap.LIFT, stateColor(!on, focus), 1.0f - phase);
+            float out = glass ? UiAnim.smoothstep(0.0f, 0.54f, phase) : phase;
+            paintState(graphics, leaving, rightX, y, -out * UiSwap.LIFT, stateColor(!on, focus), 1.0f - out);
         }
-        paintState(graphics, label, rightX, y, (1.0f - phase) * UiSwap.LIFT, stateColor(on, focus), phase);
+        float in = glass ? UiAnim.smoothstep(0.46f, 0.96f, phase) : phase;
+        paintState(graphics, label, rightX, y, (1.0f - in) * UiSwap.LIFT, stateColor(on, focus), in);
     }
 
     private void paintState(GuiGraphics graphics, Component text, float rightX, float y, float lift, int color,

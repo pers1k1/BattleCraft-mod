@@ -1,5 +1,6 @@
 package com.persiki84.shared.client.menu;
 
+import com.persiki84.shared.client.ui.UiGlassPress;
 import com.persiki84.shared.client.ui.Smooth;
 import com.persiki84.shared.client.ui.Spring;
 import com.persiki84.shared.client.ui.UiAccent;
@@ -60,6 +61,7 @@ public abstract class MenuRow extends AbstractWidget implements GlidingRow {
     private final Smooth drift = new Smooth(0.0f, DRIFT_SPEED);
     private boolean announced;
     private boolean held;
+    private final UiGlassPress glassPress = new UiGlassPress();
     private Component blockedReason;
     private Component note;
     private Supplier<Component> explanation;
@@ -86,6 +88,7 @@ public abstract class MenuRow extends AbstractWidget implements GlidingRow {
         press.take(previous.press);
         announced = previous.announced;
         held = previous.held;
+        glassPress.take(previous.glassPress);
         shownAt = previous.shownAt;
         staggerMs = previous.staggerMs;
         slideFrom = previous.slideFrom;
@@ -224,6 +227,7 @@ public abstract class MenuRow extends AbstractWidget implements GlidingRow {
         if (held && !UiInput.mouseDown()) held = false;
 
         float delta = UiFrame.delta();
+        glassPress.advance(held, delta);
         float focus = hover.to(focused ? 1.0f : 0.0f, delta);
         float pushed = Math.max(-PRESS_LIMIT, Math.min(1.0f, press.to(held ? 1.0f : 0.0f, delta)));
 
@@ -283,7 +287,7 @@ public abstract class MenuRow extends AbstractWidget implements GlidingRow {
     }
 
     protected float pressure() {
-        return Math.max(0.0f, Math.min(1.0f, press.get()));
+        return glassPress.get();
     }
 
     protected void flash() {
@@ -293,6 +297,7 @@ public abstract class MenuRow extends AbstractWidget implements GlidingRow {
     @Override
     public void onClick(double mouseX, double mouseY) {
         held = true;
+        glassPress.begin();
     }
 
     @Override

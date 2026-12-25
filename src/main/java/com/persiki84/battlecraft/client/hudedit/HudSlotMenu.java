@@ -8,6 +8,7 @@ import com.persiki84.battlecraft.client.custom.HudSlot;
 import com.persiki84.battlecraft.client.hud.HudConfig;
 import com.persiki84.battlecraft.client.hud.HudInk;
 import com.persiki84.minimap.client.ClientMapData;
+import com.persiki84.shared.client.ui.UiGlassPress;
 import com.persiki84.shared.client.ui.Smooth;
 import com.persiki84.shared.client.ui.UiAccent;
 import com.persiki84.shared.client.ui.UiAnim;
@@ -98,14 +99,14 @@ public final class HudSlotMenu {
     private static final Smooth grow = new Smooth(0.0f, GROW_SPEED);
     private static final Smooth[] flip = new Smooth[KINDS];
     private static final Smooth[] glow = new Smooth[KINDS];
-    private static final Smooth[] pressure = new Smooth[KINDS];
+    private static final UiGlassPress[] pressure = new UiGlassPress[KINDS];
     private static final Smooth swatchAt = new Smooth(0.0f, SWATCH_SPEED);
 
     static {
         for (int index = 0; index < KINDS; index++) {
             flip[index] = new Smooth(0.0f, FLIP_SPEED);
             glow[index] = new Smooth(0.0f, GLOW_SPEED);
-            pressure[index] = new Smooth(0.0f, 22.0f);
+            pressure[index] = new UiGlassPress();
         }
     }
 
@@ -144,7 +145,7 @@ public final class HudSlotMenu {
     private static void settle() {
         for (int index = 0; index < KINDS; index++) {
             glow[index].snap(0.0f);
-            pressure[index].snap(0.0f);
+            pressure[index].reset();
         }
         for (int row = 0; row < rows; row++) {
             int kind = order[row];
@@ -237,7 +238,7 @@ public final class HudSlotMenu {
         for (int row = 0; row < rows; row++) {
             int kind = order[row];
             glow[slotOf(kind)].to(row == lifted ? 1.0f : 0.0f, delta);
-            pressure[slotOf(kind)].to(sliding == kind ? 1.0f : 0.0f, delta);
+            pressure[slotOf(kind)].advance(sliding == kind, delta);
             if (flips(kind)) flip[slotOf(kind)].to(lit(kind) ? 1.0f : 0.0f, delta);
         }
     }
@@ -282,6 +283,7 @@ public final class HudSlotMenu {
             wipe(kind);
             return;
         }
+        if (flips(kind) || kind == ALPHA || kind == DIM || kind == CORNER) pressure[slotOf(kind)].begin();
         if (kind >= PART) {
             flipPart(kind - PART);
             return;
@@ -486,18 +488,20 @@ public final class HudSlotMenu {
     private static void paintPill(GuiGraphics graphics, int kind, float y, float shown) {
         boolean switching = UiGlassStyle.switching(true);
         try {
-            paintSwitch(graphics, UiAnim.easeOut(flip[slotOf(kind)].get()), y, shown);
+            float shift = flip[slotOf(kind)].get();
+            paintSwitch(graphics, UiGlassControl.active() ? shift : UiAnim.easeOut(shift),
+                    pressure[slotOf(kind)].get(), y, shown);
         } finally {
             UiGlassStyle.switching(switching);
         }
     }
 
-    private static void paintSwitch(GuiGraphics graphics, float shift, float y, float shown) {
+    private static void paintSwitch(GuiGraphics graphics, float shift, float press, float y, float shown) {
         float x = left + WIDTH - PAD - PILL_WIDTH;
         float pillTop = y + (ROW - PILL_HEIGHT) / 2.0f;
         if (UiGlassControl.active()) {
             UiGlassControl.toggle(graphics, x, pillTop, PILL_WIDTH, PILL_HEIGHT, shift,
-                    4.0f * shift * (1.0f - shift), 0.0f, 0xFF30D158, shown);
+                    press, 0.0f, 0xFF30D158, shown);
             return;
         }
         UiGlass.sunken(graphics, x, pillTop, PILL_WIDTH, PILL_HEIGHT, PILL_HEIGHT / 2.0f, shown);

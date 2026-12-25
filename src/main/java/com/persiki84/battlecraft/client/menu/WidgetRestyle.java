@@ -1,6 +1,7 @@
 package com.persiki84.battlecraft.client.menu;
 
 import com.persiki84.battlecraft.client.hud.HudConfig;
+import com.persiki84.shared.client.ui.UiGlassPress;
 import com.persiki84.shared.client.ui.SelfPainted;
 import com.persiki84.shared.client.ui.UiFarewell;
 import com.persiki84.shared.client.ui.Smooth;
@@ -185,7 +186,8 @@ public final class WidgetRestyle {
             if (slot.clip != null && !slot.clip.isMouseOver(mouseX, mouseY)) continue;
             State state = state(widget);
             state.dragging = widget instanceof AbstractSliderButton;
-            state.press.snap(1.0f);
+            if (state.dragging) state.glassPress.begin();
+            else state.press.snap(1.0f);
             return true;
         }
         return false;
@@ -328,7 +330,7 @@ public final class WidgetRestyle {
             if (state.dragging && UiGlassStyle.polished()) state.value.snap((float) raw);
             UiSkin.slider(graphics, x, y, width, height, slot.message, widget.active, focus,
                     state.value.to((float) raw, delta), labelScale,
-                    state.press.to(state.dragging ? 1.0f : 0.0f, delta));
+                    state.glassPress.advance(state.dragging, delta));
         }
     }
 
@@ -360,6 +362,7 @@ public final class WidgetRestyle {
         private final Smooth hover = new Smooth(0.0f, 16.0f);
         private final Smooth press = new Smooth(0.0f, 22.0f);
         private final Smooth value = new Smooth(24.0f);
+        private final UiGlassPress glassPress = new UiGlassPress();
         private boolean dragging;
         private boolean announced;
     }

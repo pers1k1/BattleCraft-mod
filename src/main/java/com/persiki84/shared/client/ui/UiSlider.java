@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 public abstract class UiSlider extends AbstractSliderButton implements SelfPainted {
     private final Smooth hover = new Smooth(0.0f, 16.0f);
     private final Smooth position = new Smooth(24.0f);
-    private final Spring pressure = new Spring(0.24f, 0.60f, 0.0f);
+    private final UiGlassPress pressure = new UiGlassPress();
     private boolean dragging;
     private boolean announced;
     private double lastNotch = -1.0;
@@ -19,6 +19,7 @@ public abstract class UiSlider extends AbstractSliderButton implements SelfPaint
     @Override
     public void onClick(double mouseX, double mouseY) {
         dragging = true;
+        pressure.begin();
         super.onClick(mouseX, mouseY);
     }
 
@@ -46,6 +47,6 @@ public abstract class UiSlider extends AbstractSliderButton implements SelfPaint
         if (dragging && UiGlassControl.active()) position.snap((float) value);
         UiSkin.slider(graphics, this.getX(), this.getY(), this.width, this.height, this.getMessage(),
                 this.active, hover.to(focused ? 1.0f : 0.0f, delta), position.to((float) this.value, delta),
-                UiSkin.fit(graphics), UiAnim.clamp01(pressure.to(dragging ? 1.0f : 0.0f, delta)));
+                UiSkin.fit(graphics), pressure.advance(dragging, delta));
     }
 }

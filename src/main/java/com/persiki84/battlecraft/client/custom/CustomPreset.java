@@ -165,6 +165,8 @@ public enum CustomPreset {
         tuned.put(GlassKey.DENSITY, 0.26f);
         tuned.put(GlassKey.BLUR_DOWN, 0.9f);
         tuned.put(GlassKey.BLUR_UP, 0.58f);
+        // WHY: последняя цель пирамиды сохраняет чёткую кромку, пока центр размыт.
+        tuned.put(GlassKey.BLUR_POLISH, 0.0f);
     }
 
     private static void polished(Map<GlassKey, Float> tuned) {
